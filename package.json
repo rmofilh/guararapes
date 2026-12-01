@@ -1,0 +1,10 @@
+{
+  "name": "guararapes-hopfield",
+  "private": true,
+  "type": "module",
+  "description": "Jogo de ritmo sobre uma rede de Hopfield (IA · BSI · CEFET).",
+  "scripts": {
+    "test": "node --test tests/",
+    "bots": "node tools/bots.js"
+  }
+}
