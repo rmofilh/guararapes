@@ -22,6 +22,19 @@ O jogo ocupa a janela inteira e se ajusta ao tamanho dela (testado em 1366×768,
 | S | cunha de assalto (ponta para cima) | Facão · Henrique Dias | mosqueteiros |
 | D | ordem dispersa (tabuleiro) | Arco e flecha · Camarão | artilharia |
 
+## O comandante holandês e os eventos
+
+**Sigismund von Schkoppe** é uma segunda rede, **LVQ** (regra LVQ-1). A cada ameaça lançada ele registra a situação da tropa: formação pedida, prontidão, ruído, integridade da memória, tempo desde a última ordem e visibilidade. No impacto, aprende com o resultado: o "Erro" atrai o protótipo da classe certa, e o "Perfeito" repele. Ele escolhe só o **tipo** da próxima ameaça (o spawner continua decidindo quando e onde), sempre dentro das regras de jogabilidade. No Boqueirão ele só observa (exploração 100%); depois, a exploração cai de 60% para 35%. O painel mostra a confiança dele em cada tipo e a última lição aprendida.
+
+**Eventos aleatórios** (1 por partida, 50% de chance de um segundo, de 12 a 15 s, nunca juntos, fora do Boqueirão e antes de 1:50):
+
+| Evento | Efeito |
+|---|---|
+| Mercenários fogem (a favor) | intervalos entre ameaças ×1,6 |
+| Sol escaldante (a favor) | trajeto das ameaças ×1,3 |
+| Fumaça de pólvora (contra) | o vulto aparece logo, mas o tipo só nos últimos ~50% do trajeto; nunca na mata |
+| Ordem de Schkoppe (contra) | exploração do comandante vai a 0 |
+
 ## Testes
 
 Precisa só do Node (18+; sem `npm install`, sem dependências):
@@ -33,7 +46,8 @@ npm run bots        # tabela de balanceamento com jogadores automáticos (50 par
 
 Capturas de tela: com o servidor no ar, `index.html#shot=<cena>&seed=<n>` monta a cena e congela
 (`intro`, `boqueirao`, `campo`, `mata1`, `mangue`, `mata2`, `recife`, `pausa`, `falsa`, `memoria`,
-`formacao0`, `formacao1`, `formacao2`, `troca`;
+`formacao0`, `formacao1`, `formacao2`, `troca`, `schkoppe`, `evento-mercenarios`, `evento-sol`,
+`evento-fumaca`, `evento-schkoppe`;
 `&fs=1` mostra o botão no estado de tela cheia). O tamanho da captura é o da janela do navegador.
 As de referência estão em `docs/capturas/`.
 
@@ -47,12 +61,15 @@ src/
   config.js         parâmetros de jogo (duração, força da ordem, notas, dano, desgaste, ameaças…)
   net/              a rede, pura (não conhece jogo, tempo nem tela)
     hopfield.js       HopfieldNet: Hebb, passo assíncrono, energia, overlap, desgaste dos pesos
+    lvq.js            LVQ (LVQ-1): protótipos, vencedor, atrair/repelir, taxa com piso, confiança
     formations.js     as formações guardadas (memórias) e os líderes/inimigos de cada uma
   game/             as regras, sem tela (testáveis no Node)
     state.js          estado da partida
     route.js          rota fixa Boqueirão → Recife: trechos e progresso
     spawner.js        geração das ameaças (rampa + efeito de cada terreno), com semente
     battle.js         createGame(): ordens, impactos, pausa, derrota/vitória, passo da simulação
+    commander.js      Schkoppe: vetor de situação, exploração, escolha do tipo, lição aprendida
+    events.js         eventos aleatórios: agenda com semente e efeitos por janela de tempo
   engine/           infraestrutura genérica
     canvas.js         canvas da janela inteira (resolução real, DPR ≤ 1,5) e tela cheia
     input.js          teclado e mouse
@@ -69,7 +86,7 @@ src/
     hud.js            blocos laterais: ordens, gráfico de m, energia, matriz W…
     screens.js        menu, largada, pausa, vitória, derrotas
     renderer.js       monta o quadro
-tests/              suíte (node:test): rede, desgaste, impacto, fim de jogo, rota, pausa, desempenho, bots, layout
+tests/              suíte (node:test): rede, desgaste, impacto, fim de jogo, rota, pausa, desempenho, bots, layout, LVQ, eventos
 tools/bots.js       jogadores automáticos para balanceamento
 ```
 

@@ -26,6 +26,13 @@ export function freshState(seed = 1) {
     integrity: 1,          // integridade da memória (desgaste de W)
     loss: '',              // 'falsa' | 'invertida' | 'memoria'
     reason: '',            // motivo da derrota (texto)
+    agenda: [],            // eventos sorteados para a partida
+    event: null,           // evento ativo
+    lastOrderAt: -Infinity,// quando foi dada a última ordem
+    lvqConf: [1 / 3, 1 / 3, 1 / 3],   // confiança do comandante em cada tipo
+    explore: 1,            // chance de o tipo ser sorteado ao acaso
+    lesson: '',            // última "lição aprendida" pelo comandante
+    cTimer: 0,             // ritmo de atualização do painel do comandante
     events: []             // fila de acontecimentos para efeitos e som
   };
 }

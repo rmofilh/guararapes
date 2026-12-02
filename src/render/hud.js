@@ -9,7 +9,8 @@ import { DUR, GRADE } from '../config.js';
 import { K, f, fmt } from './theme.js';
 import { frame, text, bar, miniPattern, setBlock } from './primitives.js';
 import { fx } from './effects.js';
-import { N, NAMES, FORMATIONS, LEADERS } from '../net/formations.js';
+import { N, NAMES, FORMATIONS, LEADERS, ENEMIES } from '../net/formations.js';
+import { EVENTS } from '../game/events.js';
 
 export const M_COLORS = [K.redDark, K.red, K.redLight];   // uma cor por formação
 
@@ -216,7 +217,43 @@ function drawWeights(b, k, game, net) {
   }
 }
 
+// Quebra um texto em até `max` linhas que caibam em `width` (com a fonte já escolhida).
+function wrap(s, width, max = 2) {
+  const words = s.split(' '), lines = [];
+  let cur = '';
+  for (const w of words) {
+    const t = cur ? cur + ' ' + w : w;
+    if (X.measureText(t).width <= width || !cur) cur = t;
+    else { lines.push(cur); cur = w; }
+  }
+  if (cur) lines.push(cur);
+  if (lines.length > max) { lines.length = max; lines[max - 1] += '…'; }
+  return lines;
+}
+
+// Comandante holandês (rede LVQ): confiança em cada tipo, exploração, lição e evento ativo.
+function drawSchkoppe(b, k, game) {
+  header(b, k, 'Sigismund von Schkoppe · rede LVQ');
+  const x = b.x + 14 * k, w = b.w - 28 * k;
+  game.lvqConf.forEach((c, i) => {
+    const y = b.y + 40 * k + i * 18 * k;
+    text(ENEMIES[i], x, y, f(12 * k, 400), K.blue);
+    bar(x + 92 * k, y - 8 * k, w - 92 * k - 44 * k, 8 * k, c, i === game.lvqConf.indexOf(Math.max(...game.lvqConf)) ? K.blue : K.soft);
+    text(`${Math.round(c * 100)}%`, x + w, y, f(12 * k, 400), K.ink, 'right');
+  });
+  text(`exploração ${Math.round(game.explore * 100)}% · confiança na situação de agora`, x, b.y + 96 * k, f(11.5 * k, 400, true), K.soft);
+  const fnt = f(12.5 * k, 400, true);
+  X.font = fnt;
+  wrap(game.lesson || 'Schkoppe ainda observa a tropa…', w).forEach((l, i) => text(l, x, b.y + 116 * k + i * 16 * k, fnt, K.ink));
+  const ev = game.event;
+  if (ev) {
+    const E = EVENTS[ev.kind], left = Math.max(0, Math.ceil(ev.end - game.t));
+    text(`${E.name} · ${E.side} · ${left} s`, x, b.y + 157 * k, f(12.5 * k, 700), E.side === 'contra' ? K.red : K.green);
+  } else text('sem evento em curso', x, b.y + 157 * k, f(12 * k, 400, true), K.soft);
+}
+
 const BLOCKS = {
+  schkoppe: (b, k, g) => drawSchkoppe(b, k, g),
   title: (b, k) => drawTitle(b, k),
   orders: (b, k, g, n, ms) => drawOrders(b, k, g, ms),
   mgraph: (b, k, g) => drawMGraph(b, k, g),

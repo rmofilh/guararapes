@@ -15,7 +15,8 @@ export const LEFT_BLOCKS = [
 export const RIGHT_BLOCKS = [
   { id: 'clock', min: 78, weight: 0 },
   { id: 'ready', min: 122, weight: 0.05 },
-  { id: 'energy', min: 96, weight: 0.45 },
+  { id: 'schkoppe', min: 168, weight: 0.12 },
+  { id: 'energy', min: 96, weight: 0.33 },
   { id: 'weights', min: 180, weight: 0.5 }
 ];
 
@@ -73,6 +74,8 @@ export function computeLayout(W, H, DPR = 1) {
   // inimigo sai da mata).
   const banner = { x: field.x + 30 * s, w: fieldW - 60 * s, h: 54 * s, cy: H / 3 + 27 * s + 6 * s };
   banner.y = banner.cy - banner.h / 2;
+  // Anúncio de evento: logo abaixo do aviso de trecho, ainda no terço central.
+  const eventBanner = { x: banner.x, w: banner.w, h: 50 * s, y: banner.y + banner.h + 10 * s };
 
   const c = right.clock, fb = 22 * k;
   const fsButton = { x: c.x + c.w - fb - 8 * k, y: c.y + 8 * k, w: fb, h: fb };
@@ -82,7 +85,7 @@ export function computeLayout(W, H, DPR = 1) {
   const overlay = { s: s2, ox: (W - 1280 * s2) / 2, oy: (H - 720 * s2) / 2 };
 
   memo = {
-    W, H, DPR, g, s, k, tooSmall, field, strip, troop, laneTop, impactY, banner, fsButton, overlay,
+    W, H, DPR, g, s, k, tooSmall, field, strip, troop, laneTop, impactY, banner, eventBanner, fsButton, overlay,
     left, right, blocks: [field, ...Object.values(left), ...Object.values(right)]
   };
   return memo;

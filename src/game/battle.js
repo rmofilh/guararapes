@@ -11,6 +11,8 @@ import { makeRng } from '../engine/random.js';
 import { freshState } from './state.js';
 import { segmentAt, progressAt } from './route.js';
 import { createSpawner } from './spawner.js';
+import { scheduleEvents, eventAt, modsAt, EVENTS } from './events.js';
+import { situation, makeLVQ, exploration, chooseType, lesson } from './commander.js';
 
 export const LOSS = {
   falsa: { title: 'A tropa se desfez', text: 'A rede estabilizou numa falsa memória.' },
@@ -42,10 +44,12 @@ export function pickNear(r0, c0, sigma, n, rng) {
   return keys.slice(0, n).map(k => k[1]);
 }
 
-export function createGame({ seed = 1, pickType } = {}) {
+// lvq: liga o comandante Schkoppe (sem ele, o tipo das ameaças é sorteado como antes).
+// events: agenda de eventos fixa (para testes); por padrão, sorteada a cada partida.
+export function createGame({ seed = 1, lvq: lvqOn = true, events: fixedEvents = null } = {}) {
   const rng = makeRng(seed);
   const net = new HopfieldNet(PATTERNS, rng, WEAR.zero);
-  const g = { state: freshState(seed), net, rng, spawner: null };
+  const g = { state: freshState(seed), net, rng, spawner: null, lvq: makeLVQ(rng), lvqOn };
   const S = () => g.state;
   const emit = ev => S().events.push(ev);
 
@@ -56,9 +60,12 @@ export function createGame({ seed = 1, pickType } = {}) {
     net.rng = g.rng;
     net.reset(PATTERNS[0]);
     net.b.fill(0);
-    g.spawner = createSpawner(g.rng, { pickType });
-    g.state = Object.assign(freshState(newSeed), { mode: 'intro' });
-    g.state.pending = g.spawner.next();
+    const agenda = fixedEvents ? fixedEvents.map(e => ({ ...e })) : scheduleEvents(g.rng);
+    g.lvq = makeLVQ(g.rng);
+    g.spawner = createSpawner(g.rng, { events: agenda });
+    g.state = Object.assign(freshState(newSeed), { mode: 'intro', agenda });
+    g.state.pending = g.spawner.peek();
+    refreshCommander();
     emit({ type: 'start' });
   }
 
@@ -76,6 +83,7 @@ export function createGame({ seed = 1, pickType } = {}) {
     const s = S();
     if (s.mode !== 'play' || s.paused || s.t < s.cool) return false;
     s.target = k;
+    s.lastOrderAt = s.t;
     net.setBias(PATTERNS[k], LAMBDA);
     s.orderUntil = s.t + BIAS_TIME;
     s.cool = s.t + COOLDOWN;
@@ -92,9 +100,16 @@ export function createGame({ seed = 1, pickType } = {}) {
     const s = S();
     const m = net.overlap(th.type);
     const grade = gradeFor(m), flips = flipsFor(grade);
+    const noWear = modsAt(s.agenda, s.t).noWear;   // "Guerra da Luz Divina": erros não desgastam W
     if (grade === 'Perfeito') { s.combo++; s.stats.p++; net.healWeights(WEAR.heal); }
-    else if (grade === 'Bom') { s.combo++; s.stats.b++; net.addWeightNoise(WEAR.bom); }
-    else { s.combo = 0; s.stats.e++; net.addWeightNoise(WEAR.erro); }
+    else if (grade === 'Bom') { s.combo++; s.stats.b++; if (!noWear) net.addWeightNoise(WEAR.bom); }
+    else { s.combo = 0; s.stats.e++; if (!noWear) net.addWeightNoise(WEAR.erro); }
+    // O comandante aprende com o resultado (LVQ-1), usando a situação do lançamento.
+    if (g.lvqOn && th.x) {
+      g.lvq.train(th.x, th.type, grade);
+      const l = lesson(g.lvq);
+      if (l) s.lesson = l.text;
+    }
     s.best = Math.max(s.best, s.combo);
     const mult = 1 + Math.floor(s.combo / 5);
     s.score += (grade === 'Perfeito' ? 100 : grade === 'Bom' ? 40 : 0) * mult;
@@ -152,10 +167,21 @@ export function createGame({ seed = 1, pickType } = {}) {
     if (segmentAt(s.t).id !== s.segId) enterSegment();
     s.progress = Math.max(s.progress, progressAt(s.t));
 
-    // Surge a próxima ameaça na hora dela (se o trajeto encurtou, ela já surge mais perto).
+    // Evento ativo (anúncio ao começar).
+    const ev = eventAt(s.agenda, s.t);
+    if ((ev && ev.start) !== (s.event && s.event.start)) {
+      s.event = ev ? { ...ev } : null;
+      if (ev) emit({ type: 'event', kind: ev.kind, name: EVENTS[ev.kind].name });
+    }
+
+    // Surge a próxima ameaça na hora dela; o comandante escolhe o tipo pela situação de agora.
     while (s.pending && s.t >= s.pending.t0) {
-      s.threats.push({ ...s.pending, t0: Math.max(s.pending.t0, s.t - dt) });
-      s.pending = g.spawner.next();
+      const x = currentSituation();
+      s.explore = exploration(s.t, s.agenda, g.lvqOn);
+      const { type, by } = chooseType(g.lvq, x, s.pending, g.rng, s.explore);
+      const th = g.spawner.commit(s.pending, type);
+      s.threats.push({ ...th, x, by, t0: Math.max(th.t0, s.t - dt) });
+      s.pending = g.spawner.peek();
     }
     for (const th of s.threats) {
       if (s.mode !== 'play') break;
@@ -164,6 +190,9 @@ export function createGame({ seed = 1, pickType } = {}) {
     s.threats = s.threats.filter(t => !t.done);
     if (s.mode !== 'play') return;
     checkCollapse();
+
+    s.cTimer += dt;
+    if (s.cTimer > 0.1) { s.cTimer = 0; refreshCommander(); }
 
     s.eTimer += dt;
     if (s.eTimer > 0.05) {
@@ -179,6 +208,22 @@ export function createGame({ seed = 1, pickType } = {}) {
     }
   }
 
+  // Situação atual da tropa, vista pelo comandante.
+  function currentSituation() {
+    const s = S();
+    return situation({
+      target: s.target, ms: [net.overlap(0), net.overlap(1), net.overlap(2)],
+      integrity: s.integrity, sinceOrder: s.t - s.lastOrderAt,
+      lowVis: segmentAt(s.t).hidden || modsAt(s.agenda, s.t).smoke
+    });
+  }
+  // Painel: confiança do comandante em cada tipo para a situação de agora.
+  function refreshCommander() {
+    const s = S();
+    s.lvqConf = g.lvq.confidence(currentSituation());
+    s.explore = exploration(s.t, s.agenda, g.lvqOn);
+  }
+
   function enterSegment() {
     const s = S(), seg = segmentAt(s.t);
     s.segId = seg.id; s.segSince = s.t;
@@ -186,7 +231,7 @@ export function createGame({ seed = 1, pickType } = {}) {
   }
 
   return Object.assign(g, {
-    start, restart: start, update, giveOrder, impact, endOrder, lose, checkCollapse,
+    start, restart: start, update, giveOrder, impact, endOrder, lose, checkCollapse, currentSituation,
     togglePause, setPaused
   });
 }

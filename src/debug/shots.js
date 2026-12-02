@@ -2,6 +2,7 @@
 // Simula a partida em ritmo acelerado com jogadores automáticos e para na cena pedida.
 
 import { SEGMENTS } from '../game/route.js';
+import { isTypeKnown } from '../game/spawner.js';
 
 const DT = 1 / 60;
 
@@ -10,7 +11,7 @@ function perfect(g) {
   const s = g.state;
   let th = null;
   for (const x of s.threats) if (!th || x.t1 < th.t1) th = x;
-  th = th || s.pending;
+  // (a próxima ameaça só ganha tipo ao ser lançada: o bot só conhece as que estão em campo)
   if (th && s.target !== th.type) g.giveOrder(th.type);
 }
 
@@ -21,7 +22,7 @@ function sloppy(p) {
     const s = g.state;
     let th = null;
     for (const x of s.threats) if (!th || x.t1 < th.t1) th = x;
-    th = th || s.pending;
+    // só as ameaças já lançadas têm tipo
     if (!th) return;
     if (th.t1 !== lastT1) { lastT1 = th.t1; key = g.rng.next() < p ? (th.type + 1) % 3 : th.type; }
     if (s.target !== key) g.giveOrder(key);
@@ -50,6 +51,38 @@ export function runShot(hash, game, h) {
     // Um pouco depois da entrada no trecho: a faixa com o nome ainda aparece.
     run(game, h, perfect, () => game.state.mode === 'play' && game.state.t >= seg.from + (seg.from ? 0.9 : 1.2) &&
       (!seg.hidden || game.state.threats.some(t => game.state.t >= t.visibleFrom)));
+    return;
+  }
+  const ended = () => game.state.mode === 'over' || game.state.mode === 'win';
+  // Painel do Schkoppe perto do fim de uma partida de um jogador fraco ao trocar para o Arco.
+  if (scene === 'schkoppe') {
+    const weak = g => {
+      const s = g.state;
+      let th = null;
+      for (const x of s.threats) if (!th || x.t1 < th.t1) th = x;
+      if (!th) return;
+      if (th.type === 2 && s.target !== 2 && s.t < th.t1 - 0.22) return;
+      if (s.target !== th.type) g.giveOrder(th.type);
+    };
+    for (let sd = seed; sd < seed + 60; sd++) {
+      begin(sd);
+      run(game, h, weak, () => game.state.t >= 112 || ended());
+      if (!ended()) break;
+    }
+    return;
+  }
+  // Cada evento no meio da partida (procura uma semente cuja agenda o tenha).
+  const evScene = /^evento-(\w+)$/.exec(scene);
+  if (evScene) {
+    for (let sd = seed; sd < seed + 400; sd++) {
+      begin(sd);
+      const ev = game.state.agenda.find(e => e.kind === evScene[1]);
+      if (!ev) continue;
+      const smoke = evScene[1] === 'fumaca';
+      run(game, h, perfect, () => ended() ||
+        (game.state.t >= ev.start + 1.0 && (!smoke || game.state.threats.some(t => !isTypeKnown(t, game.state.t)))));
+      if (!ended()) break;
+    }
     return;
   }
   // Tropa assentada numa formação (k) ou no meio de uma troca: campo limpo para ver a tropa.

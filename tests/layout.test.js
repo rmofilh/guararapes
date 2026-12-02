@@ -64,7 +64,8 @@ for (const [W, H] of SIZES) {
     for (const b of L.blocks) assert.ok(inside(b, screen), `${b.id} fora da tela`);
     for (let i = 0; i < L.blocks.length; i++) for (let j = i + 1; j < L.blocks.length; j++)
       assert.ok(!overlaps(L.blocks[i], L.blocks[j]), `${L.blocks[i].id} × ${L.blocks[j].id}`);
-    assert.equal(L.blocks.length, 9);
+    assert.equal(L.blocks.length, 10);   // campo + 4 blocos à esquerda + 5 à direita (com o Schkoppe)
+    assert.ok(L.right.schkoppe);
     // campo: altura total, ~40% da largura, no meio
     assert.equal(L.field.y, 0); assert.equal(L.field.h, H);
     assert.ok(Math.abs(L.field.w / W - 0.4) < 0.01);
@@ -80,6 +81,8 @@ for (const [W, H] of SIZES) {
     // aviso de trecho no terço central, abaixo da faixa de progresso
     assert.ok(L.banner.y >= H / 3 - EPS && L.banner.y + L.banner.h <= 2 * H / 3 + EPS);
     assert.ok(L.banner.y > L.strip.y + L.strip.h);
+    // anúncio de evento também no terço central, sem encostar no aviso de trecho
+    assert.ok(L.eventBanner.y >= L.banner.y + L.banner.h && L.eventBanner.y + L.eventBanner.h <= 2 * H / 3 + EPS);
     assert.ok(inside(L.fsButton, L.right.clock));
   });
 
@@ -93,6 +96,14 @@ for (const [W, H] of SIZES) {
       s.target = 2;
     });
     checkTexts(ext.recs, `${W}×${H} (extremos)`);
+    // painel do Schkoppe com lição longa e evento ativo (anúncio visível)
+    const evs = drawRecords(g, W, H, s => {
+      s.lesson = 'Schkoppe aprendeu: mosqueteiros funcionam quando a tropa não está em ordem dispersa';
+      s.event = { kind: 'schkoppe', start: s.t - 0.5, end: s.t + 12 };
+      s.lvqConf = [0.2, 0.3, 0.5];
+    });
+    assert.ok(evs.recs.some(r => r.s === 'Ordem de Schkoppe'));
+    checkTexts(evs.recs, `${W}×${H} (Schkoppe)`);
     // aviso de trecho visível
     const ban = drawRecords(g, W, H, s => { s.segSince = s.t - 0.5; });
     assert.ok(ban.recs.some(r => r.s === 'Mata fechada'));

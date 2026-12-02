@@ -35,3 +35,18 @@ export const MAX_SAME_RUN = 3;     // no máximo 3 impactos seguidos do mesmo in
 
 // Mata fechada: a ameaça só aparece na fração final do trajeto (com piso em segundos).
 export const HIDE = { visibleFrac: 0.5, minVisible: 1.0 };
+
+// ---------- Comandante holandês (rede LVQ) ----------
+// Exploração: 1 no Boqueirão; depois cai de start a end até o fim; 0 na "Ordem de Schkoppe".
+export const LVQ_CFG = {
+  perClass: 3, lr0: 0.3, lrMin: 0.03, decay: 40, tau: 0.15,
+  explore: { start: 0.6, end: 0.35 }
+};
+
+// ---------- Eventos aleatórios ----------
+export const EVENTS_CFG = {
+  dur: [12, 15],        // duração (s)
+  secondChance: 0.5,    // chance de um segundo evento
+  gap: 20,              // espaço mínimo entre o fim de um e o início do outro (s)
+  from: 20, until: 110  // janela permitida (fora do Boqueirão, terminando antes de 1:50)
+};

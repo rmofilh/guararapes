@@ -7,7 +7,8 @@ import { text, setBlock } from './primitives.js';
 import { fx } from './effects.js';
 import { N, SIDE, PATTERNS, ENEMIES } from '../net/formations.js';
 import { SEGMENTS, segmentAt, distanceAt } from '../game/route.js';
-import { isVisible, travelTime, visibleWindow } from '../game/spawner.js';
+import { isVisible, isTypeKnown, travelTime, visibleWindow } from '../game/spawner.js';
+import { EVENTS } from '../game/events.js';
 
 const SCROLL = 34;   // pixels de cenário por unidade de distância (na escala s = 1)
 
@@ -103,6 +104,7 @@ function threatY(L, th, t) {
 function drawThreat(L, th, t) {
   if (!isVisible(th, t)) return;                 // escondido na mata
   const fade = Math.min(1, (t - th.visibleFrom) / 0.08);
+  if (!isTypeKnown(th, t)) { drawShape(L, th, t, fade); return; }   // fumaça: só o vulto
   X.save(); X.translate(threatX(L, th), threatY(L, th, t)); X.scale(L.s, L.s); X.globalAlpha = fade;
   X.fillStyle = K.blue; X.strokeStyle = K.blue;
   if (th.type === 0) {            // granadeiros: cunha de chevrons
@@ -120,6 +122,49 @@ function drawThreat(L, th, t) {
   X.restore();
   X.globalAlpha = fade;
   text(ENEMIES[th.type], threatX(L, th), threatY(L, th, t) + 22 * L.s, f(12 * L.s, 400, true), K.blue, 'center');
+  X.globalAlpha = 1;
+}
+
+// Vulto na fumaça: dá para ver que algo vem, mas não o tipo.
+function drawShape(L, th, t, fade) {
+  const x = threatX(L, th), y = threatY(L, th, t);
+  X.save(); X.translate(x, y); X.scale(L.s, L.s); X.globalAlpha = 0.55 * fade;
+  X.fillStyle = '#6E6A66';
+  for (const [dx, dy, r] of [[-12, -10, 11], [10, -12, 10], [0, -2, 13], [-6, -22, 8], [8, -24, 7]]) {
+    X.beginPath(); X.arc(dx, dy, r, 0, Math.PI * 2); X.fill();
+  }
+  X.restore();
+  X.globalAlpha = 0.8 * fade;
+  text('?', x, y + 22 * L.s, f(14 * L.s, 700), K.soft, 'center');
+  X.globalAlpha = 1;
+}
+
+// Fumaça de pólvora: véu cinza sobre o campo enquanto o evento dura.
+function drawSmoke(L, game, scroll) {
+  const ev = game.event;
+  if (!ev || !EVENTS[ev.kind].smoke) return;
+  const a = Math.max(0, Math.min(1, (game.t - ev.start) / 0.8, (ev.end - game.t) / 0.8));
+  const { field, s } = L;
+  X.fillStyle = `rgba(150,144,138,${0.28 * a})`; X.fillRect(field.x, field.y, field.w, field.h);
+  X.fillStyle = `rgba(120,115,110,${0.16 * a})`;
+  for (let k = 0; k < 9; k++) {
+    const cx = field.x + field.w * ((k * 0.37 + scroll / 2000) % 1), cy = L.laneTop + (L.impactY - L.laneTop) * ((k * 0.61) % 1);
+    X.beginPath(); X.ellipse(cx, cy, 90 * s, 34 * s, 0, 0, Math.PI * 2); X.fill();
+  }
+}
+
+// Anúncio de evento, logo abaixo do aviso de trecho.
+function drawEventBanner(L, game) {
+  const ev = game.event;
+  if (game.mode !== 'play' || !ev) return;
+  const e = game.t - ev.start, D = 2.4;
+  if (e > D) return;
+  const E = EVENTS[ev.kind], { eventBanner: b, s } = L, against = E.side === 'contra';
+  X.globalAlpha = Math.min(1, e / 0.2, (D - e) / 0.4);
+  X.fillStyle = against ? K.ink : K.paper; X.fillRect(b.x, b.y, b.w, b.h);
+  X.strokeStyle = against ? K.red : K.green; X.lineWidth = 2; X.strokeRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2); X.lineWidth = 1;
+  text(E.name, b.x + b.w / 2, b.y + 24 * s, f(22 * s, 700), against ? K.paper : K.green, 'center');
+  text(E.line, b.x + b.w / 2, b.y + 42 * s, f(12 * s, 400, true), against ? K.paper : K.soft, 'center');
   X.globalAlpha = 1;
 }
 
@@ -198,6 +243,7 @@ export function drawField(L, game) {
   // A folhagem termina onde o inimigo passa a ser visto (fração final do trajeto, no instante atual).
   const tr = travelTime(Math.max(t, 0.01));
   drawFoliage(L, scroll, presence(t, 'mata'), L.laneTop + (L.impactY - L.laneTop) * (1 - visibleWindow(tr) / tr) + 6 * s);
+  drawSmoke(L, game, scroll);
   // Ameaças por cima das folhas: as escondidas nem são desenhadas.
   for (const th of game.threats) drawThreat(L, th, game.t);
   drawTroop(L, game.target);
@@ -212,6 +258,7 @@ export function drawField(L, game) {
 
   drawRoute(L, game);
   drawSegmentBanner(L, game);
+  drawEventBanner(L, game);
   X.restore();
   X.strokeStyle = K.line; X.strokeRect(field.x + 0.5, field.y + 0.5, field.w - 1, field.h - 1);
   setBlock(null);

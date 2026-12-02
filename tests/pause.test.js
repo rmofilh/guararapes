@@ -8,7 +8,8 @@ import { playingGame, perfectBot, DT } from './helpers.js';
 const snap = g => JSON.stringify({
   s: { ...g.state, events: undefined, paused: undefined, pauseSel: undefined },
   v: [...g.net.v], b: [...g.net.b], bias: g.net.biasActive, since: g.net.since, k: g.net.k,
-  wn: g.net.wearRms()
+  wn: g.net.wearRms(),
+  lvq: g.lvq.protos.map(p => [...p.w]), lvqN: g.lvq.updates
 });
 
 function advance(g, secs, bot = perfectBot) {
@@ -82,6 +83,7 @@ test('reiniciar zera tempo, pontos, combo, desgaste, rota e ameaças', () => {
   assert.equal(s.loss, ''); assert.equal(s.target, 0);
   assert.equal(g.net.biasActive, false);
   assert.equal(g.net.overlap(0), 1);
+  assert.equal(g.lvq.updates, 0);                  // o comandante esquece o que aprendeu
   // E a partida reiniciada é igual a uma nova com a mesma semente.
   const fresh = createGame({ seed: 77 }); fresh.start(77);
   assert.equal(snap(g), snap(fresh));

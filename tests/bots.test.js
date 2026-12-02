@@ -2,7 +2,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { runBot } from '../tools/bots.js';
+import { runBot, withSmoke } from '../tools/bots.js';
 
 const GAMES = 50;
 const pct = r => `${r.wins}/${r.games}`;
@@ -12,9 +12,20 @@ test('bot que sempre acerta com antecedência vence sempre', () => {
   assert.equal(r.wins, GAMES, pct(r));
 });
 
-test('bot que reage 0,3 s depois de ver a ameaça (inclusive na mata) vence na maioria', () => {
+test('bot que reage 0,3 s depois de ver a ameaça (inclusive na mata) vence em pelo menos 90%', () => {
   const r = runBot('reativo', GAMES);
-  assert.ok(r.rate >= 0.8, pct(r));
+  assert.ok(r.rate >= 0.9, pct(r));
+});
+
+test('o mesmo bot, só em partidas com fumaça, também vence em pelo menos 90%', () => {
+  const r = runBot('reativo', GAMES, 1000, { where: withSmoke });
+  assert.equal(r.games, GAMES);
+  assert.ok(r.rate >= 0.9, pct(r));
+});
+
+test('Schkoppe aprende: o bot fraco no Arco perde pelo menos 15 pontos com o LVQ ligado', () => {
+  const off = runBot('fracoArco', GAMES, 1000, { lvq: false }), on = runBot('fracoArco', GAMES, 1000, { lvq: true });
+  assert.ok(off.rate - on.rate >= 0.15, `desligado ${pct(off)}, ligado ${pct(on)}`);
 });
 
 test('bot que nunca aperta nada perde antes de ~0:30', () => {

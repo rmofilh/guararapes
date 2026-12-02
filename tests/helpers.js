@@ -41,7 +41,7 @@ export function perfectBot(g) {
   const s = g.state;
   let th = null;
   for (const x of s.threats) if (!th || x.t1 < th.t1) th = x;
-  th = th || s.pending;
+  // (a próxima ameaça só ganha tipo ao ser lançada: o bot só conhece as que estão em campo)
   if (th && s.target !== th.type) g.giveOrder(th.type);
 }
 

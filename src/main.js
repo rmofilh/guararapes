@@ -35,6 +35,7 @@ export function drainEvents() {
       sfx[ev.grade === 'Perfeito' ? 'chime' : ev.grade === 'Bom' ? 'thud' : 'crash']();
     }
     else if (ev.type === 'segment' && ev.id !== 'boqueirao') sfx.thud();
+    else if (ev.type === 'event') sfx.drum();
     else if (ev.type === 'over') sfx.fail();
     else if (ev.type === 'win') sfx.win();
   }
