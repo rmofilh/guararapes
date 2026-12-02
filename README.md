@@ -7,12 +7,14 @@ Jogo de ritmo e reflexo sobre uma **rede de Hopfield**: a tropa é a rede, cada 
 É JavaScript puro, sem bibliotecas e sem etapa de build. Como o código usa ES modules, o navegador não abre o jogo por duplo clique (`file://`). É preciso servir a pasta:
 
 ```
-python3 -m http.server 8000
+python3 serve.py 8080
 ```
 
-Depois é só abrir <http://localhost:8000> no navegador. Não precisa instalar nada nem ter permissão de administrador.
+Depois é só abrir <http://localhost:8080> no navegador. O `serve.py` é um `http.server` que desliga o cache, para o navegador nunca misturar arquivos velhos e novos depois de uma atualização (qualquer porta livre serve: `python3 serve.py 8090`). Não precisa instalar nada nem ter permissão de administrador.
 
-**Controles:** `Espaço` começa a partida · `A` / `S` / `D` dão as ordens (as setas, `1 2 3` e `J K L` também funcionam) · `P` ou `Esc` pausa (no menu de pausa: `↑ ↓` e `Enter`, ou clique).
+**Controles:** `Espaço` começa a partida · `A` / `S` / `D` dão as ordens (as setas, `1 2 3` e `J K L` também funcionam) · `P` ou `Esc` pausa (no menu de pausa: `↑ ↓` e `Enter`, ou clique) · `F` (ou o botão no canto do placar) alterna a tela cheia; sair da tela cheia pausa.
+
+O jogo ocupa a janela inteira e se ajusta ao tamanho dela (testado em 1366×768, 1600×900, 1920×1080 e 1280×1024). Abaixo de 1000×600 aparece um aviso pedindo uma janela maior.
 
 | Tecla | Arma · líder | Vence |
 |---|---|---|
@@ -30,7 +32,8 @@ npm run bots        # tabela de balanceamento com jogadores automáticos (50 par
 ```
 
 Capturas de tela: com o servidor no ar, `index.html#shot=<cena>&seed=<n>` monta a cena e congela
-(`intro`, `boqueirao`, `campo`, `mata1`, `mangue`, `mata2`, `recife`, `pausa`, `falsa`, `memoria`).
+(`intro`, `boqueirao`, `campo`, `mata1`, `mangue`, `mata2`, `recife`, `pausa`, `falsa`, `memoria`;
+`&fs=1` mostra o botão no estado de tela cheia). O tamanho da captura é o da janela do navegador.
 As de referência estão em `docs/capturas/`.
 
 ## Estrutura
@@ -50,21 +53,22 @@ src/
     spawner.js        geração das ameaças (rampa + efeito de cada terreno), com semente
     battle.js         createGame(): ordens, impactos, pausa, derrota/vitória, passo da simulação
   engine/           infraestrutura genérica
-    canvas.js         canvas 1280×720 escalado
+    canvas.js         canvas da janela inteira (resolução real, DPR ≤ 1,5) e tela cheia
     input.js          teclado e mouse
     audio.js          sons sintetizados (Web Audio)
     random.js         gerador com semente (mulberry32): gauss, shuffle…
   debug/shots.js    cenas para capturas de tela
   render/           desenho (só lê o estado)
+    ctx.js            contexto de desenho (trocável por um falso nos testes)
     theme.js          paleta e fontes
-    layout.js         geometria do campo
+    layout.js         computeLayout(W, H): campo, tropa, blocos laterais, escala
     primitives.js     painel, texto, barra, miniatura de formação
     effects.js        animações, partículas, tremor
     field.js          campo central, ameaças, tropa
-    hud.js            painéis laterais, gráfico de energia, matriz W
+    hud.js            blocos laterais: ordens, gráfico de m, energia, matriz W…
     screens.js        menu, largada, pausa, vitória, derrotas
     renderer.js       monta o quadro
-tests/              suíte (node:test): rede, desgaste, impacto, fim de jogo, rota, pausa, desempenho, bots
+tests/              suíte (node:test): rede, desgaste, impacto, fim de jogo, rota, pausa, desempenho, bots, layout
 tools/bots.js       jogadores automáticos para balanceamento
 ```
 

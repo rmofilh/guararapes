@@ -40,6 +40,7 @@ function run(g, h, bot, until) {
 export function runShot(hash, game, h) {
   const q = new URLSearchParams(hash);
   const scene = q.get('shot'), seed = +(q.get('seed') || 7);
+  if (q.get('fs') === '1') h.view.fullscreen = true;   // botão no estado "em tela cheia"
   const begin = sd => { game.start(sd); h.drainEvents(); };
   begin(seed);
 

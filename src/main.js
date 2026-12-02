@@ -2,7 +2,7 @@
 // As regras ficam em game/battle.js (sem tela); aqui só traduzimos acontecimentos em efeitos.
 
 import { bindInput, KEYMAP } from './engine/input.js';
-import { toLogical } from './engine/canvas.js';
+import { view, toggleFullscreen } from './engine/canvas.js';
 import { unlockAudio, sfx, sound } from './engine/audio.js';
 import { freshSeed } from './engine/random.js';
 import { DMG, WEAR } from './config.js';
@@ -10,6 +10,7 @@ import { PATTERNS } from './net/formations.js';
 import { createGame } from './game/battle.js';
 import { resetEffects, updateEffects, flashOrder, flashCells, impactFx } from './render/effects.js';
 import { draw } from './render/renderer.js';
+import { computeLayout, toOverlay } from './render/layout.js';
 import { PAUSE_BTNS } from './render/screens.js';
 import { runShot } from './debug/shots.js';
 
@@ -18,6 +19,10 @@ const net = game.net;
 resetEffects(net.v);
 
 function newBattle() { game.start(freshSeed()); }
+const layout = () => computeLayout(view.W, view.H, view.DPR);
+
+// Sair da tela cheia (pelo F, pelo botão ou pelo Esc do navegador) pausa a batalha.
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) game.setPaused(true); });
 
 // Acontecimentos da partida → efeitos visuais e som.
 export function drainEvents() {
@@ -26,7 +31,7 @@ export function drainEvents() {
     else if (ev.type === 'order') { flashOrder(ev.k); sfx.drum(); }
     else if (ev.type === 'impact') {
       if (ev.hit.length) flashCells(ev.hit);
-      impactFx(ev.col, ev.row, ev.grade, ev.hit.length > 0);
+      impactFx(layout(), ev.col, ev.row, ev.grade, ev.hit.length > 0);
       sfx[ev.grade === 'Perfeito' ? 'chime' : ev.grade === 'Bom' ? 'thud' : 'crash']();
     }
     else if (ev.type === 'segment' && ev.id !== 'boqueirao') sfx.thud();
@@ -42,10 +47,10 @@ function choosePause(i) {
 }
 
 bindInput({
-  toLogical,
   onKey(code, repeat) {
     unlockAudio();
     const s = game.state;
+    if (code === 'KeyF') { if (!repeat) toggleFullscreen(); return true; }
     if (code === 'KeyP' || code === 'Escape') { if (!repeat) game.togglePause(); return true; }
     if (s.paused) {
       if (code === 'ArrowUp' || code === 'ArrowDown' || code === 'KeyW' || code === 'KeyS') s.pauseSel = 1 - s.pauseSel;
@@ -61,8 +66,11 @@ bindInput({
   },
   onClick(x, y) {
     unlockAudio();
+    const L = layout(), inside = (r, px, py) => px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h;
+    if (inside(L.fsButton, x, y)) { toggleFullscreen(); return; }
     if (!game.state.paused) return;
-    PAUSE_BTNS.forEach((b, i) => { if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) choosePause(i); });
+    const [vx, vy] = toOverlay(L, x, y);
+    PAUSE_BTNS.forEach((b, i) => { if (inside(b, vx, vy)) choosePause(i); });
   },
   onBlur() { game.setPaused(true); }   // trocar de janela pausa a batalha
 });
@@ -70,6 +78,7 @@ bindInput({
 let frozen = false;   // usado pelas capturas de tela
 function tick(dt) {
   dt = Math.min(dt, 0.05);
+  if (layout().tooSmall) game.setPaused(true);   // janela pequena demais: espera aumentar
   game.update(dt);
   drainEvents();
   if (!game.state.paused) updateEffects(dt, net.v);
@@ -79,14 +88,14 @@ let last = performance.now();
 function loop(now) {
   if (!frozen) tick((now - last) / 1000);
   last = now;
-  draw(game.state, net);
+  draw(game.state, net, view);
   requestAnimationFrame(loop);
 }
 
 // Capturas de tela: index.html#shot=<cena>&seed=<n> monta a cena e congela.
 if (location.hash.startsWith('#shot=')) {
   sound.muted = true;
-  runShot(location.hash.slice(1), game, { tick, updateEffects, drainEvents });
+  runShot(location.hash.slice(1), game, { tick, updateEffects, drainEvents, view });
   frozen = true;
 }
 requestAnimationFrame(loop);

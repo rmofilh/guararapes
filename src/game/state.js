@@ -20,6 +20,7 @@ export function freshState(seed = 1) {
     cool: 0,               // próxima ordem permitida a partir de
     stepAcc: 0,            // acumulador de passos assíncronos
     history: [], eTimer: 0,        // amostras de energia para o gráfico
+    mHistory: [],          // amostras de m das 3 formações (mesmo ritmo da energia)
     segId: '', segSince: 0,        // trecho atual da rota e quando começou
     progress: 0,           // 0 no Boqueirão, 1 em Recife
     integrity: 1,          // integridade da memória (desgaste de W)

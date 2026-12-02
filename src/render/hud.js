@@ -1,18 +1,23 @@
-// Painéis laterais: ordens (esquerda) e instrumentos da rede (direita).
+// Colunas laterais, em blocos que dividem a altura da janela.
+// Esquerda: título, ordens, gráfico de m e "Como a rede funciona".
+// Direita: tempo e pontos, prontidão e ruído, energia, matriz W e memória.
+// Posições em múltiplos de L.k (escala das laterais).
 
-import { X } from '../engine/canvas.js';
+import { X, makeCanvas } from './ctx.js';
 import { KEY_LABELS } from '../engine/input.js';
-import { DUR } from '../config.js';
+import { DUR, GRADE } from '../config.js';
 import { K, f, fmt } from './theme.js';
-import { frame, text, bar, miniPattern } from './primitives.js';
+import { frame, text, bar, miniPattern, setBlock } from './primitives.js';
 import { fx } from './effects.js';
 import { N, NAMES, LEADERS } from '../net/formations.js';
 
+export const M_COLORS = [K.redDark, K.red, K.redLight];   // uma cor por formação
+
 // ---------- Matriz W como mapa de calor (vermelho positivo, azul negativo) ----------
-const wImg = document.createElement('canvas');
-wImg.width = N; wImg.height = N;
-let wDrawnVersion = -1;
-function drawW(net) {
+let wImg = null, wDrawnVersion = -1;
+function wImage(net) {
+  if (!wImg) wImg = makeCanvas(N, N);
+  if (wDrawnVersion === net.weightsVersion) return wImg;
   wDrawnVersion = net.weightsVersion;
   const t = wImg.getContext('2d'), im = t.createImageData(N, N);
   const mx = 0.06;   // escala fixa: o desgaste aparece como granulado
@@ -23,99 +28,212 @@ function drawW(net) {
     im.data[o + 3] = 255;
   }
   t.putImageData(im, 0, 0);
+  return wImg;
 }
 
-// ---------- Painel esquerdo: ordens e explicação ----------
-function drawOrdersPanel(game, ms) {
-  frame(40, 40, 340, 640);
-  text('Guararapes', 64, 96, f(38, 400), K.ink);
-  text('1648 · Pernambuco · rede de Hopfield', 66, 120, f(13, 400, true), K.soft);
-  text('Ordens', 64, 162, f(12, 700), K.soft);
-  for (let k = 0; k < 3; k++) {
-    const y = 174 + k * 96, active = game.target === k;
-    X.fillStyle = active ? K.paper : 'rgba(239,231,212,0.5)'; X.fillRect(60, y, 300, 84);
-    X.strokeStyle = active ? K.red : K.faint; X.lineWidth = active ? 2 : 1; X.strokeRect(60, y, 300, 84); X.lineWidth = 1;
-    if (fx.orderFlash[k] > 0) { X.fillStyle = `rgba(176,128,42,${fx.orderFlash[k] * 0.25})`; X.fillRect(60, y, 300, 84); }
-    X.strokeStyle = K.ink; X.strokeRect(74.5, y + 14.5, 30, 30);
-    text(KEY_LABELS[k], 89.5, y + 36, f(18, 700), K.ink, 'center');
-    miniPattern(k, 118, y + 12, 6);
-    const L = LEADERS[k];
-    text(L.weapon, 188, y + 24, f(19, 400), K.ink);
-    text(L.leader, 188, y + 41, f(12.5, 400, true), K.soft);
-    text(`vence ${L.enemy}`, 188, y + 56, f(12.5, 700), K.blue);
-    bar(188, y + 63, 120, 7, (ms[k] + 1) / 2, active ? K.red : K.soft);
-    text('m ' + fmt(ms[k]), 350, y + 70, f(12, 400), K.soft, 'right');
+const header = (b, k, s) => text(s, b.x + 14 * k, b.y + 19 * k, f(12 * k, 700), K.soft);
+
+// Linha de um gráfico dentro do retângulo (px, py, pw, ph), com valores em [lo, hi].
+function plotLine(vals, n, px, py, pw, ph, lo, hi, color, width) {
+  if (vals.length < 2) return;
+  X.strokeStyle = color; X.lineWidth = width; X.beginPath();
+  vals.forEach((e, i) => {
+    const x = px + i * (pw / (n - 1)), y = py + ph * (1 - (Math.max(lo, Math.min(hi, e)) - lo) / (hi - lo));
+    i ? X.lineTo(x, y) : X.moveTo(x, y);
+  });
+  X.stroke(); X.lineWidth = 1;
+}
+
+function plotBox(px, py, pw, ph) {
+  X.fillStyle = K.paper; X.fillRect(px, py, pw, ph);
+  X.strokeStyle = K.line; X.strokeRect(px + 0.5, py + 0.5, pw - 1, ph - 1);
+}
+
+// ---------- Esquerda ----------
+function drawTitle(b, k) {
+  text('Guararapes', b.x + 14 * k, b.y + 37 * k, f(30 * k, 400), K.ink);
+  text('1648 · Pernambuco · rede de Hopfield', b.x + 15 * k, b.y + 55 * k, f(12.5 * k, 400, true), K.soft);
+}
+
+const CARD = 74;   // altura de referência do cartão de ordem
+function drawOrders(b, k, game, ms) {
+  header(b, k, 'Ordens');
+  const top = b.y + 27 * k, avail = b.y + b.h - 8 * k - top, gap = 6 * k;
+  const ch = Math.min(86 * k, (avail - 2 * gap) / 3), cw = b.w - 20 * k, cx = b.x + 10 * k;
+  for (let i = 0; i < 3; i++) {
+    const cy = top + i * (ch + gap), y = cy + (ch - CARD * k) / 2, active = game.target === i;
+    X.fillStyle = active ? K.paper : 'rgba(239,231,212,0.5)'; X.fillRect(cx, cy, cw, ch);
+    X.strokeStyle = active ? K.red : K.faint; X.lineWidth = active ? 2 : 1; X.strokeRect(cx, cy, cw, ch); X.lineWidth = 1;
+    if (fx.orderFlash[i] > 0) { X.fillStyle = `rgba(176,128,42,${fx.orderFlash[i] * 0.25})`; X.fillRect(cx, cy, cw, ch); }
+    X.strokeStyle = K.ink; X.strokeRect(cx + 10 * k + 0.5, y + 12 * k + 0.5, 26 * k, 26 * k);
+    text(KEY_LABELS[i], cx + 23 * k, y + 31 * k, f(16 * k, 700), K.ink, 'center');
+    miniPattern(i, cx + 44 * k, y + 10 * k, 5.4 * k);
+    const L = LEADERS[i], tx = cx + 110 * k;
+    text(L.weapon, tx, y + 24 * k, f(18 * k, 400), K.ink);
+    text(L.leader, tx, y + 39 * k, f(12 * k, 400, true), K.soft);
+    text(`vence ${L.enemy}`, tx, y + 53 * k, f(12 * k, 700), K.blue);
+    bar(tx, y + 59 * k, cw - 110 * k - 62 * k, 6 * k, (ms[i] + 1) / 2, active ? K.red : K.soft);
+    text('m ' + fmt(ms[i]), cx + cw - 10 * k, y + 66 * k, f(11.5 * k, 400), K.soft, 'right');
   }
-  text('Como a rede funciona', 64, 494, f(12, 700), K.soft);
-  const lines = ['Cada quadrado é um neurônio: +1 soldado, −1 vazio.',
-    'Hebb guardou 3 formações na matriz W.',
-    'A ordem aplica o termo b por 0,5 s.',
-    'Depois a rede segue sozinha: v ← sinal(W·v + b).',
-    'Golpes invertem neurônios; erros desgastam W.',
-    'Parar fora de uma formação guardada é cair',
-    'numa falsa memória; Memória em 0% apaga as',
-    'formações. Nos dois casos, a tropa se perde.'];
-  lines.forEach((l, i) => text(l, 64, 518 + i * 20, f(13.5, 400), K.ink));
 }
 
-// ---------- Painel direito: placar e instrumentos ----------
-function drawInstrumentsPanel(game, net, ms) {
-  frame(900, 40, 340, 640);
-  const left = Math.max(0, DUR - game.t);
-  text('Tempo', 924, 80, f(12, 700), K.soft);
-  text(`${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`, 924, 122, f(44, 400), K.ink);
-  text('Pontos', 1090, 80, f(12, 700), K.soft);
-  text(game.score.toLocaleString('pt-BR'), 1090, 112, f(26, 400), K.ink);
-  text(`combo ×${game.combo}`, 1090, 134, f(14, 400, true), game.combo >= 5 ? K.gold : K.soft);
+// Gráfico novo: sobreposição m das 3 formações nos últimos segundos.
+function drawMGraph(b, k, game) {
+  header(b, k, 'Sobreposição m · últimos 8 s');
+  const col = (b.w - 28 * k) / 3;
+  for (let i = 0; i < 3; i++) {
+    const lx = b.x + 14 * k + i * col, ly = b.y + 35 * k;
+    X.fillStyle = M_COLORS[i]; X.fillRect(lx, ly - 4 * k, 14 * k, 3 * k);
+    text(NAMES[i], lx + 18 * k, ly, f(11.5 * k, game.target === i ? 700 : 400), K.ink);
+  }
+  const px = b.x + 34 * k, py = b.y + 44 * k, pw = b.x + b.w - 14 * k - px, ph = b.y + b.h - 10 * k - py;
+  plotBox(px, py, pw, ph);
+  const yOf = m => py + ph * (1 - (m + 1) / 2);
+  X.strokeStyle = K.faint; X.beginPath(); X.moveTo(px, yOf(0)); X.lineTo(px + pw, yOf(0)); X.stroke();
+  X.setLineDash([4 * k, 4 * k]); X.strokeStyle = 'rgba(176,128,42,0.6)';
+  for (const g of [GRADE.perfeito, GRADE.bom]) { X.beginPath(); X.moveTo(px, yOf(g)); X.lineTo(px + pw, yOf(g)); X.stroke(); }
+  X.setLineDash([]);
+  text('+1', px - 5 * k, py + 9 * k, f(10 * k), K.soft, 'right');
+  text('0', px - 5 * k, yOf(0) + 3.5 * k, f(10 * k), K.soft, 'right');
+  text('−1', px - 5 * k, py + ph - 2 * k, f(10 * k), K.soft, 'right');
+  if (ph > 110 * k) {
+    text('Perfeito', px + pw - 5 * k, yOf(GRADE.perfeito) + 12 * k, f(10 * k, 400, true), K.gold, 'right');
+    text('Bom', px + pw - 5 * k, yOf(GRADE.bom) + 12 * k, f(10 * k, 400, true), K.gold, 'right');
+  }
+  const H = game.mHistory;
+  for (let i = 0; i < 3; i++) {
+    plotLine(H.map(m => m[i]), 170, px + 1, py + 2, pw - 2, ph - 4, -1, 1, M_COLORS[i], game.target === i ? 2.2 : 1.3);
+  }
+}
 
+const HELP = ['Cada quadrado é um neurônio: +1 soldado, −1 vazio.',
+  'Hebb guardou 3 formações na matriz W.',
+  'A ordem aplica o termo b por 0,5 s.',
+  'Depois a rede segue sozinha: v ← sinal(W·v + b).',
+  'Golpes invertem neurônios; erros desgastam W.',
+  'Parar fora de uma formação guardada é cair',
+  'numa falsa memória; Memória em 0% apaga as',
+  'formações. Nos dois casos, a tropa se perde.'];
+function drawHelp(b, k) {
+  header(b, k, 'Como a rede funciona');
+  const lh = Math.min(24 * k, (b.h - 48 * k) / (HELP.length - 1));
+  HELP.forEach((l, i) => text(l, b.x + 14 * k, b.y + 40 * k + i * lh, f(13.5 * k, 400), K.ink));
+}
+
+// ---------- Direita ----------
+// Botão discreto de tela cheia: cantos para fora (entrar) ou para dentro (sair).
+function drawFsButton(L, view) {
+  const { fsButton: r, k } = L, on = !!view.fullscreen;
+  X.fillStyle = K.paper; X.fillRect(r.x, r.y, r.w, r.h);
+  X.strokeStyle = K.line; X.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1);
+  const inset = 5 * k, a = (r.w - 2 * inset) * 0.34;
+  const x0 = r.x + inset, y0 = r.y + inset, x1 = r.x + r.w - inset, y1 = r.y + r.h - inset;
+  X.strokeStyle = K.soft; X.lineWidth = 1.6; X.lineCap = 'square';
+  for (const [cx, cy, dx, dy] of [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]]) {
+    X.beginPath();
+    if (!on) { X.moveTo(cx + dx * a, cy); X.lineTo(cx, cy); X.lineTo(cx, cy + dy * a); }
+    else { const px = cx + dx * a, py = cy + dy * a; X.moveTo(px, cy); X.lineTo(px, py); X.lineTo(cx, py); }
+    X.stroke();
+  }
+  X.lineWidth = 1; X.lineCap = 'butt';
+}
+
+function drawClock(b, k, game) {
+  const left = Math.max(0, DUR - game.t);
+  text('Tempo', b.x + 14 * k, b.y + 19 * k, f(12 * k, 700), K.soft);
+  text(`${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`, b.x + 14 * k, b.y + 62 * k, f(40 * k, 400), K.ink);
+  const sx = b.x + b.w * 0.5;
+  text('Pontos', sx, b.y + 19 * k, f(12 * k, 700), K.soft);
+  text(game.score.toLocaleString('pt-BR'), sx, b.y + 48 * k, f(24 * k, 400), K.ink);
+  text(`combo ×${game.combo}`, sx, b.y + 68 * k, f(13 * k, 400, true), game.combo >= 5 ? K.gold : K.soft);
+}
+
+function drawReadiness(b, k, game, net, ms) {
+  const x = b.x + 14 * k, w = b.w - 28 * k, pctX = b.x + b.w - 14 * k;
+  const labelBlock = { x: b.x, y: b.y, w: b.w - 62 * k, h: b.h };   // rótulo não invade o número à direita
   const mT = ms[game.target], ready = Math.max(0, mT);
   const off = Math.round((1 - mT) / 2 * N);
-  text(`Prontidão · ${NAMES[game.target].toLowerCase()}`, 924, 178, f(12, 700), K.soft);
-  text(`${Math.round(ready * 100)}%`, 1216, 178, f(16, 400), K.ink, 'right');
-  bar(924, 188, 292, 12, ready, ready >= 0.9 ? K.green : K.gold);
-  text(off === 0 ? 'formação completa' : `${off} soldados fora do lugar`, 924, 218, f(13, 400, true), K.soft);
+  setBlock(labelBlock);
+  text(`Prontidão · ${NAMES[game.target].toLowerCase()}`, x, b.y + 19 * k, f(12 * k, 700), K.soft);
+  setBlock(b);
+  text(`${Math.round(ready * 100)}%`, pctX, b.y + 19 * k, f(15 * k, 400), K.ink, 'right');
+  bar(x, b.y + 27 * k, w, 11 * k, ready, ready >= 0.9 ? K.green : K.gold);
+  text(off === 0 ? 'formação completa' : `${off} soldados fora do lugar`, x, b.y + 53 * k, f(13 * k, 400, true), K.soft);
 
   const bestM = Math.max(...ms), noiseF = Math.max(0, (1 - bestM) / 2);
-  text('Ruído · distância da memória mais próxima', 924, 254, f(12, 700), K.soft);
-  text(`${Math.round(noiseF * 100)}%`, 1216, 254, f(16, 400), noiseF > 0.3 ? K.red : K.ink, 'right');
-  bar(924, 264, 292, 12, noiseF / 0.5, noiseF > 0.3 ? K.red : K.ink, 0.6);
+  setBlock(labelBlock);
+  text('Ruído · distância da memória mais próxima', x, b.y + 79 * k, f(12 * k, 700), K.soft);
+  setBlock(b);
+  text(`${Math.round(noiseF * 100)}%`, pctX, b.y + 79 * k, f(15 * k, 400), noiseF > 0.3 ? K.red : K.ink, 'right');
+  bar(x, b.y + 87 * k, w, 11 * k, noiseF / 0.5, noiseF > 0.3 ? K.red : K.ink, 0.6);
   text(net.biasActive ? 'ordem ativa (b ligado)' : net.isStable() ? 'rede estável' : 'rede convergindo…',
-    924, 294, f(13, 400, true), net.biasActive ? K.gold : K.soft);
+    x, b.y + 113 * k, f(13 * k, 400, true), net.biasActive ? K.gold : K.soft);
+}
 
-  // energia
-  text('Energia E = −½ vᵀWv − bᵀv', 924, 330, f(12, 700), K.soft);
-  X.fillStyle = K.paper; X.fillRect(924, 340, 292, 90); X.strokeStyle = K.line; X.strokeRect(924.5, 340.5, 291, 89);
+function drawEnergy(b, k, game) {
+  header(b, k, 'Energia E = −½ vᵀWv − bᵀv');
+  const px = b.x + 14 * k, py = b.y + 28 * k, pw = b.w - 28 * k, ph = b.y + b.h - 10 * k - py;
+  plotBox(px, py, pw, ph);
   const hs = game.history;
   if (hs.length > 1) {
     let lo = Infinity, hi = -Infinity; for (const e of hs) { lo = Math.min(lo, e); hi = Math.max(hi, e); }
     const pad = Math.max(4, (hi - lo) * 0.12); lo -= pad; hi += pad;
-    X.strokeStyle = K.blue; X.lineWidth = 1.6; X.beginPath();
-    hs.forEach((e, i) => {
-      const px = 926 + i * (288 / 170), py = 342 + 86 * (1 - (Math.max(lo, Math.min(hi, e)) - lo) / (hi - lo));
-      i ? X.lineTo(px, py) : X.moveTo(px, py);
-    });
-    X.stroke(); X.lineWidth = 1;
-    text(fmt(hs[hs.length - 1], 1), 1210, 358, f(13, 400), K.blue, 'right');
+    plotLine(hs, 170, px + 2, py + 2, pw - 4, ph - 4, lo, hi, K.blue, 1.6);
+    text(fmt(hs[hs.length - 1], 1), px + pw - 6 * k, py + 16 * k, f(13 * k, 400), K.blue, 'right');
   }
-
-  // matriz W
-  text('Matriz de pesos W (100 × 100, regra de Hebb)', 924, 466, f(12, 700), K.soft);
-  if (wDrawnVersion !== net.weightsVersion) drawW(net);
-  X.imageSmoothingEnabled = false; X.drawImage(wImg, 924, 478, 170, 170); X.imageSmoothingEnabled = true;
-  X.strokeStyle = K.line; X.strokeRect(924.5, 478.5, 169, 169);
-  text('vermelho: peso positivo', 1106, 500, f(12, 400, true), K.red);
-  text('azul: peso negativo', 1106, 518, f(12, 400, true), K.blue);
-  const integ = net.integrity();
-  text('Memória', 1106, 552, f(12, 700), K.soft);
-  text(`${Math.round(integ * 100)}%`, 1216, 552, f(14, 400), integ < 0.5 ? K.red : K.ink, 'right');
-  bar(1106, 560, 110, 8, integ, integ < 0.5 ? K.red : K.green);
-  text(`Perfeitos ${game.stats.p} · Bons ${game.stats.b}`, 1106, 604, f(13, 400), K.ink);
-  text(`Erros ${game.stats.e}`, 1106, 624, f(13, 400), K.ink);
-  text(`Maior combo ${game.best}`, 1106, 644, f(13, 400), K.ink);
 }
 
-export function drawHud(game, net) {
+// Mapa de calor o maior possível: legenda ao lado (bloco largo) ou embaixo (bloco alto).
+function drawWeights(b, k, game, net) {
+  header(b, k, 'Matriz de pesos W (100 × 100, regra de Hebb)');
+  const mx = b.x + 14 * k, my = b.y + 28 * k, iw = b.w - 28 * k;
+  const side = Math.min(b.h - 38 * k, iw - 170 * k);
+  const below = Math.min(iw, b.h - 38 * k - 82 * k);
+  const S = Math.max(40, Math.floor(Math.max(side, below)));
+  X.imageSmoothingEnabled = false; X.drawImage(wImage(net), mx, my, S, S); X.imageSmoothingEnabled = true;
+  X.strokeStyle = K.line; X.strokeRect(mx + 0.5, my + 0.5, S - 1, S - 1);
+  const integ = net.integrity(), ex = b.x + b.w - 14 * k;
+  const legend = (sx, y0, w) => {
+    text('vermelho: peso positivo', sx, y0 + 12 * k, f(12 * k, 400, true), K.red);
+    text('azul: peso negativo', sx, y0 + 30 * k, f(12 * k, 400, true), K.blue);
+    text('Memória', sx, y0 + 54 * k, f(12 * k, 700), K.soft);
+    text(`${Math.round(integ * 100)}%`, sx + w, y0 + 54 * k, f(14 * k, 400), integ < 0.5 ? K.red : K.ink, 'right');
+    bar(sx, y0 + 61 * k, w, 8 * k, integ, integ < 0.5 ? K.red : K.green);
+  };
+  const stats = (sx, y0) => {
+    text(`Perfeitos ${game.stats.p} · Bons ${game.stats.b}`, sx, y0 + 12 * k, f(13 * k, 400), K.ink);
+    text(`Erros ${game.stats.e}`, sx, y0 + 32 * k, f(13 * k, 400), K.ink);
+    text(`Maior combo ${game.best}`, sx, y0 + 52 * k, f(13 * k, 400), K.ink);
+  };
+  if (side >= below) {                       // legenda e estatísticas à direita do mapa
+    const sx = mx + S + 12 * k;
+    legend(sx, my, ex - sx);
+    stats(sx, my + 84 * k);
+  } else {                                   // embaixo do mapa, em duas colunas
+    const y0 = my + S + 8 * k, cw = (iw - 12 * k) / 2;
+    legend(mx, y0, cw);
+    stats(mx + cw + 12 * k, y0);
+  }
+}
+
+const BLOCKS = {
+  title: (b, k) => drawTitle(b, k),
+  orders: (b, k, g, n, ms) => drawOrders(b, k, g, ms),
+  mgraph: (b, k, g) => drawMGraph(b, k, g),
+  help: (b, k) => drawHelp(b, k),
+  clock: (b, k, g) => drawClock(b, k, g),
+  ready: (b, k, g, n, ms) => drawReadiness(b, k, g, n, ms),
+  energy: (b, k, g) => drawEnergy(b, k, g),
+  weights: (b, k, g, n) => drawWeights(b, k, g, n)
+};
+
+export function drawHud(L, game, net, view) {
   const ms = [net.overlap(0), net.overlap(1), net.overlap(2)];
-  drawOrdersPanel(game, ms);
-  drawInstrumentsPanel(game, net, ms);
+  for (const b of [...Object.values(L.left), ...Object.values(L.right)]) {
+    frame(b.x, b.y, b.w, b.h);
+    setBlock(b);
+    BLOCKS[b.id](b, L.k, game, net, ms);
+    setBlock(null);
+  }
+  drawFsButton(L, view);
 }

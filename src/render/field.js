@@ -1,26 +1,29 @@
 // Campo central: rota até Recife, terreno rolando, ameaças descendo e a tropa (o estado da rede).
+// Tudo vem do layout (L): o campo ocupa a altura toda da janela.
 
-import { X } from '../engine/canvas.js';
+import { X, makeCanvas } from './ctx.js';
 import { K, f } from './theme.js';
-import { GX, GY, GW, PITCH, CELL, FIELD_TOP } from './layout.js';
-import { text } from './primitives.js';
+import { text, setBlock } from './primitives.js';
 import { fx } from './effects.js';
 import { N, SIDE, PATTERNS, ENEMIES } from '../net/formations.js';
 import { SEGMENTS, segmentAt, distanceAt } from '../game/route.js';
 import { isVisible, travelTime, visibleWindow } from '../game/spawner.js';
 
-const FX0 = 410, FY0 = 40, FW = 460, FH = 640;   // retângulo do campo
-const SCROLL = 34;                                // pixels de cenário por unidade de distância
+const SCROLL = 34;   // pixels de cenário por unidade de distância (na escala s = 1)
 
-// Terreno: curvas de nível dos montes num ladrilho que se repete na vertical.
-const TILE_H = 620;
-const terrain = document.createElement('canvas');
-terrain.width = FW; terrain.height = TILE_H;
-(function drawTerrain() {
-  const t = terrain.getContext('2d');
-  t.strokeStyle = 'rgba(110,97,80,0.22)'; t.lineWidth = 1;
+// Terreno: curvas de nível num ladrilho que se repete na vertical,
+// redesenhado na largura real do campo para as linhas ficarem nítidas.
+const BASE_W = 460, BASE_H = 620;
+let terrain = null;
+function terrainFor(w, DPR) {
+  if (terrain && terrain.w === w && terrain.DPR === DPR) return terrain;
+  const z = w / BASE_W, th = BASE_H * z;
+  const c = makeCanvas(Math.max(1, Math.round(w * DPR)), Math.max(1, Math.round(th * DPR)));
+  const t = c.getContext('2d');
+  t.setTransform(DPR * z, 0, 0, DPR * z, 0, 0);
+  t.strokeStyle = 'rgba(110,97,80,0.22)'; t.lineWidth = 1 / z;
   const hills = [[90, 120, 1.0], [370, 210, 0.8], [160, 390, 0.6], [330, 520, 0.7]];
-  for (const [hx, hy, s] of hills) for (const dy of [-TILE_H, 0, TILE_H]) for (let r = 18; r < 170 * s; r += 13) {
+  for (const [hx, hy, s] of hills) for (const dy of [-BASE_H, 0, BASE_H]) for (let r = 18; r < 170 * s; r += 13) {
     t.beginPath();
     for (let a = 0; a <= Math.PI * 2 + 0.01; a += 0.12) {
       const rr = r * (1 + 0.12 * Math.sin(a * 3 + hx) + 0.06 * Math.sin(a * 5 + hy));
@@ -29,7 +32,9 @@ terrain.width = FW; terrain.height = TILE_H;
     }
     t.stroke();
   }
-})();
+  terrain = { c, w, th, DPR };
+  return terrain;
+}
 
 // Ritmo de entrada/saída de um trecho (0..1), para os efeitos do terreno aparecerem suaves.
 function presence(t, terrainId) {
@@ -41,61 +46,64 @@ function presence(t, terrainId) {
   return a;
 }
 
-function drawTerrain(scroll) {
-  const off = scroll % TILE_H;
-  X.drawImage(terrain, FX0, FY0 + 10 + off - TILE_H);
-  X.drawImage(terrain, FX0, FY0 + 10 + off);
+function drawTerrain(L, scroll) {
+  const { field } = L, tr = terrainFor(field.w, L.DPR);
+  let y = field.y + (scroll % tr.th) - tr.th;
+  for (; y < field.y + field.h; y += tr.th) X.drawImage(tr.c, field.x, y, tr.w, tr.th);
 }
 
 // Mangue: lâminas de lama e água rasa correndo com o cenário.
-function drawMangue(scroll, a) {
+function drawMangue(L, scroll, a) {
   if (a <= 0) return;
+  const { field, s } = L, z = field.w / BASE_W;
   X.globalAlpha = a;
-  X.fillStyle = 'rgba(79,107,46,0.07)'; X.fillRect(FX0, FY0, FW, FH);
-  X.strokeStyle = K.blueSoft; X.lineWidth = 1.4;
-  for (let k = 0; k < 16; k++) {
-    const y = FY0 + ((k * 47 + scroll * 1.0) % FH);
-    const x0 = FX0 + 20 + ((k * 131) % 300);
+  X.fillStyle = 'rgba(79,107,46,0.07)'; X.fillRect(field.x, field.y, field.w, field.h);
+  X.strokeStyle = K.blueSoft; X.lineWidth = 1.4 * s;
+  const n = Math.ceil(field.h / (47 * s));
+  for (let k = 0; k < n; k++) {
+    const y = field.y + ((k * 47 * s + scroll) % field.h);
+    const x0 = field.x + (20 + ((k * 131) % 300)) * z;
     X.beginPath();
-    for (let x = 0; x <= 120; x += 6) X.lineTo(x0 + x, y + Math.sin(x / 14 + k) * 2.2);
+    for (let x = 0; x <= 120 * z; x += 6 * z) X.lineTo(x0 + x, y + Math.sin(x / (14 * z) + k) * 2.2 * s);
     X.stroke();
   }
   X.lineWidth = 1; X.globalAlpha = 1;
 }
 
 // Mata fechada: folhagem cobrindo a parte de cima do campo (onde o inimigo ainda não aparece).
-function drawFoliage(scroll, a, edgeY) {
+function drawFoliage(L, scroll, a, edgeY) {
   if (a <= 0) return;
-  const top = FY0 + 1, h = (edgeY - top) * a;
+  const { field, s } = L, top = field.y, h = (edgeY - top) * a, z = field.w / BASE_W;
   X.save();
-  X.beginPath(); X.rect(FX0 + 1, top, FW - 2, h + 22); X.clip();
-  X.fillStyle = '#5E7340'; X.fillRect(FX0, top, FW, h);
+  X.beginPath(); X.rect(field.x, top, field.w, h + 22 * s); X.clip();
+  X.fillStyle = '#5E7340'; X.fillRect(field.x, top, field.w, h);
   const tones = ['#4F6B2E', '#6D8450', '#3F5726', '#7E9160'];
-  for (let row = 0; row < 7; row++) for (let k = 0; k < 9; k++) {
-    const x = FX0 - 10 + k * 56 + (row % 2) * 28;
-    const y = top + h - 8 - row * 26 + ((scroll * 0.6) % 26);
+  const rows = Math.ceil(h / (26 * s)) + 1, cols = Math.ceil(field.w / (56 * z)) + 2;
+  for (let row = 0; row < rows; row++) for (let k = 0; k < cols; k++) {
+    const x = field.x - 10 * z + k * 56 * z + (row % 2) * 28 * z;
+    const y = top + h - 8 * s - row * 26 * s + ((scroll * 0.6) % (26 * s));
     X.fillStyle = tones[(row * 3 + k) % 4];
-    X.beginPath(); X.ellipse(x, y, 34, 17, ((k + row) % 3 - 1) * 0.35, 0, Math.PI * 2); X.fill();
+    X.beginPath(); X.ellipse(x, y, 34 * z, 17 * s, ((k + row) % 3 - 1) * 0.35, 0, Math.PI * 2); X.fill();
   }
-  // borda recortada de folhas
   X.fillStyle = '#4F6B2E';
-  for (let k = 0; k < 16; k++) {
-    const x = FX0 + k * 30 + 8, y = top + h - 2 + (k % 3) * 4;
-    X.beginPath(); X.ellipse(x, y, 17, 9, (k % 2 ? 0.4 : -0.4), 0, Math.PI * 2); X.fill();
+  const edge = Math.ceil(field.w / (30 * z)) + 1;
+  for (let k = 0; k < edge; k++) {
+    const x = field.x + k * 30 * z + 8 * z, y = top + h - 2 * s + (k % 3) * 4 * s;
+    X.beginPath(); X.ellipse(x, y, 17 * z, 9 * s, (k % 2 ? 0.4 : -0.4), 0, Math.PI * 2); X.fill();
   }
   X.restore();
 }
 
-function threatY(th, t) {
+const threatX = (L, th) => L.troop.x + th.col * L.troop.pitch + L.troop.cell / 2;
+function threatY(L, th, t) {
   const p = Math.max(0, Math.min(1, (t - th.t0) / (th.t1 - th.t0)));
-  return FIELD_TOP + (GY - FIELD_TOP - 8) * p;
+  return L.laneTop + (L.impactY - L.laneTop) * p;
 }
 
-function drawThreat(th, t) {
+function drawThreat(L, th, t) {
   if (!isVisible(th, t)) return;                 // escondido na mata
   const fade = Math.min(1, (t - th.visibleFrom) / 0.08);
-  const x = GX + th.col * PITCH + CELL / 2, y = threatY(th, t);
-  X.save(); X.translate(x, y); X.globalAlpha = fade;
+  X.save(); X.translate(threatX(L, th), threatY(L, th, t)); X.scale(L.s, L.s); X.globalAlpha = fade;
   X.fillStyle = K.blue; X.strokeStyle = K.blue;
   if (th.type === 0) {            // granadeiros: cunha de chevrons
     for (let k = 0; k < 3; k++) {
@@ -109,18 +117,19 @@ function drawThreat(th, t) {
     for (let k = 1; k < 5; k++) { X.beginPath(); X.arc(0, -k * 11, 9 - k * 1.5, 0, Math.PI * 2); X.fill(); }
     X.globalAlpha = fade; X.beginPath(); X.arc(0, 0, 10, 0, Math.PI * 2); X.fill();
   }
-  X.font = f(12, 400, true); X.textAlign = 'center'; X.fillStyle = K.blue;
-  X.fillText(ENEMIES[th.type], 0, 22);
   X.restore();
+  X.globalAlpha = fade;
+  text(ENEMIES[th.type], threatX(L, th), threatY(L, th, t) + 22 * L.s, f(12 * L.s, 400, true), K.blue, 'center');
+  X.globalAlpha = 1;
 }
 
-function drawTroop(target) {
-  const tgt = PATTERNS[target];
+function drawTroop(L, target) {
+  const tgt = PATTERNS[target], { troop } = L, P = troop.pitch, CELL = troop.cell, dot = Math.max(2, 4 * L.s * 0.6);
   for (let i = 0; i < N; i++) {
-    const r = (i / SIDE) | 0, c = i % SIDE, x = GX + c * PITCH, y = GY + r * PITCH;
+    const r = (i / SIDE) | 0, c = i % SIDE, x = troop.x + c * P, y = troop.y + r * P;
     if (tgt[i] > 0) { X.strokeStyle = 'rgba(176,128,42,0.55)'; X.strokeRect(x - 1.5, y - 1.5, CELL + 3, CELL + 3); }
     const d = (fx.cellD[i] + 1) / 2;              // 0 = vazio, 1 = soldado
-    X.fillStyle = 'rgba(35,30,24,0.10)'; X.fillRect(x + CELL / 2 - 2, y + CELL / 2 - 2, 4, 4);
+    X.fillStyle = 'rgba(35,30,24,0.10)'; X.fillRect(x + CELL / 2 - dot / 2, y + CELL / 2 - dot / 2, dot, dot);
     if (d > 0.02) {
       const s = CELL * d, o = (CELL - s) / 2;
       X.fillStyle = K.red; X.fillRect(x + o, y + o, s, s);
@@ -130,70 +139,80 @@ function drawTroop(target) {
   }
 }
 
-// Cabeçalho: barra de progresso do Boqueirão até Recife, com os trechos marcados.
-function drawRoute(game) {
-  const x0 = 486, x1 = 794, y = 50, w = x1 - x0;
-  X.fillStyle = K.paper; X.fillRect(FX0 + 1, FY0 + 1, FW - 2, 33);
+// Faixa fina no topo do campo: progresso do Boqueirão até Recife, com os trechos marcados.
+function drawRoute(L, game) {
+  const { strip, s } = L;
+  X.fillStyle = 'rgba(239,231,212,0.92)'; X.fillRect(strip.x, strip.y, strip.w, strip.h);
+  X.fillStyle = K.line; X.fillRect(strip.x, strip.y + strip.h - 1, strip.w, 1);
+  const x0 = strip.x + 86 * s, x1 = strip.x + strip.w - 64 * s, w = x1 - x0;
+  const y = strip.y + strip.h / 2 - 3 * s, bh = 6 * s;
   const span = distanceAt(SEGMENTS[SEGMENTS.length - 1].to);
-  for (const s of SEGMENTS) {
-    const a = x0 + w * distanceAt(s.from) / span, b = x0 + w * distanceAt(s.to) / span;
-    X.fillStyle = s.terrain === 'mata' ? 'rgba(79,107,46,0.30)' : s.terrain === 'mangue' ? K.blueSoft : 'rgba(110,97,80,0.16)';
-    X.fillRect(a, y, b - a, 7);
-    if (s.from > 0) { X.fillStyle = K.line; X.fillRect(Math.round(a), y - 2, 1, 11); }
+  for (const sg of SEGMENTS) {
+    const a = x0 + w * distanceAt(sg.from) / span, b = x0 + w * distanceAt(sg.to) / span;
+    X.fillStyle = sg.terrain === 'mata' ? 'rgba(79,107,46,0.30)' : sg.terrain === 'mangue' ? K.blueSoft : 'rgba(110,97,80,0.16)';
+    X.fillRect(a, y, b - a, bh);
+    if (sg.from > 0) { X.fillStyle = K.line; X.fillRect(Math.round(a), y - 2 * s, 1, bh + 4 * s); }
   }
-  X.fillStyle = K.red; X.fillRect(x0, y, w * game.progress, 7);
-  X.strokeStyle = K.line; X.strokeRect(x0 + 0.5, y + 0.5, w - 1, 6);
+  X.fillStyle = K.red; X.fillRect(x0, y, w * game.progress, bh);
+  X.strokeStyle = K.line; X.strokeRect(x0 + 0.5, y + 0.5, w - 1, bh - 1);
   const mx = x0 + w * game.progress;
-  X.fillStyle = K.ink; X.beginPath(); X.moveTo(mx, y - 1); X.lineTo(mx - 5, y - 7); X.lineTo(mx + 5, y - 7); X.closePath(); X.fill();
-  text('Boqueirão', x0 - 8, y + 7, f(12, 400, true), K.soft, 'right');
-  text('Recife', x1 + 8, y + 7, f(12, 700), K.ink, 'left');
-  const seg = game.mode === 'play' || game.mode === 'over' || game.mode === 'win' ? segmentAt(game.t) : SEGMENTS[0];
-  text(seg.name, 640, y + 21, f(12, 400, true), K.soft, 'center');
+  X.fillStyle = K.ink; X.beginPath(); X.moveTo(mx, y - 1); X.lineTo(mx - 4 * s, y - 6 * s); X.lineTo(mx + 4 * s, y - 6 * s); X.closePath(); X.fill();
+  text('Boqueirão', x0 - 8 * s, y + bh, f(12 * s, 400, true), K.soft, 'right');
+  text('Recife', x1 + 8 * s, y + bh, f(12 * s, 700), K.ink, 'left');
 }
 
-// Faixa breve com o nome do trecho ao entrar nele.
-function drawSegmentBanner(game) {
+// Aviso breve com o nome do trecho, no terço central do campo.
+function drawSegmentBanner(L, game) {
   if (game.mode !== 'play' || !game.segId) return;
   const e = game.t - game.segSince, D = 1.8;
   if (e > D) return;
+  const { banner: b, s } = L;
   const a = Math.min(1, e / 0.2, (D - e) / 0.4);
   const seg = segmentAt(game.t), idx = SEGMENTS.indexOf(seg);
-  const y = 118 - (1 - Math.min(1, e / 0.2)) * 12;   // no alto do campo, onde a ameaça ainda está longe
+  const dy = -(1 - Math.min(1, e / 0.2)) * 12 * s;
   X.globalAlpha = a;
-  X.fillStyle = K.paper; X.fillRect(FX0 + 30, y - 34, FW - 60, 54);
-  X.strokeStyle = K.ink; X.strokeRect(FX0 + 30.5, y - 33.5, FW - 61, 53);
-  X.strokeStyle = K.faint; X.strokeRect(FX0 + 35.5, y - 28.5, FW - 71, 43);
-  text(`Trecho ${idx + 1} de ${SEGMENTS.length}`, 640, y - 14, f(11, 700), K.soft, 'center');
-  text(seg.name, 640, y + 10, f(26, 400), K.red, 'center');
+  X.fillStyle = K.paper; X.fillRect(b.x, b.y + dy, b.w, b.h);
+  X.strokeStyle = K.ink; X.strokeRect(b.x + 0.5, b.y + dy + 0.5, b.w - 1, b.h - 1);
+  X.strokeStyle = K.faint; X.strokeRect(b.x + 5.5, b.y + dy + 5.5, b.w - 11, b.h - 11);
+  text(`Trecho ${idx + 1} de ${SEGMENTS.length}`, b.x + b.w / 2, b.y + dy + 20 * s, f(11 * s, 700), K.soft, 'center');
+  text(seg.name, b.x + b.w / 2, b.y + dy + 44 * s, f(26 * s, 400), K.red, 'center');
   X.globalAlpha = 1;
 }
 
-export function drawField(game) {
+export function drawField(L, game) {
+  const { field, s } = L;
   const t = game.mode === 'play' || game.mode === 'over' || game.mode === 'win' ? game.t : 0;
-  const scroll = distanceAt(t) * SCROLL;
-  X.fillStyle = K.paper; X.fillRect(FX0, FY0, FW, FH);
-  X.save(); X.beginPath(); X.rect(FX0 + 1, FY0 + 1, FW - 2, FH - 2); X.clip();
-  drawTerrain(scroll);
-  drawMangue(scroll, presence(t, 'mangue'));
-  X.restore();
+  const scroll = distanceAt(t) * SCROLL * s;
+  setBlock(field);
+  X.fillStyle = K.paper; X.fillRect(field.x, field.y, field.w, field.h);
+  X.save(); X.beginPath(); X.rect(field.x, field.y, field.w, field.h); X.clip();
+  drawTerrain(L, scroll);
+  drawMangue(L, scroll, presence(t, 'mangue'));
 
   // linha de impacto
-  X.setLineDash([6, 6]); X.strokeStyle = K.gold; X.lineWidth = 1.5;
-  X.beginPath(); X.moveTo(GX - 14, GY - 8); X.lineTo(GX + GW + 14, GY - 8); X.stroke(); X.setLineDash([]); X.lineWidth = 1;
+  const { troop } = L;
+  X.setLineDash([6 * s, 6 * s]); X.strokeStyle = K.gold; X.lineWidth = 1.5;
+  X.beginPath(); X.moveTo(troop.x - 14 * s, L.impactY); X.lineTo(troop.x + troop.w + 14 * s, L.impactY); X.stroke();
+  X.setLineDash([]); X.lineWidth = 1;
 
   // A folhagem termina onde o inimigo passa a ser visto (fração final do trajeto, no instante atual).
   const tr = travelTime(Math.max(t, 0.01));
-  drawFoliage(scroll, presence(t, 'mata'), FIELD_TOP + (GY - FIELD_TOP - 8) * (1 - visibleWindow(tr) / tr) + 6);
+  drawFoliage(L, scroll, presence(t, 'mata'), L.laneTop + (L.impactY - L.laneTop) * (1 - visibleWindow(tr) / tr) + 6 * s);
   // Ameaças por cima das folhas: as escondidas nem são desenhadas.
-  for (const th of game.threats) drawThreat(th, game.t);
-  drawTroop(game.target);
+  for (const th of game.threats) drawThreat(L, th, game.t);
+  drawTroop(L, game.target);
 
-  for (const p of fx.particles) { X.globalAlpha = Math.min(1, p.life * 2); X.fillStyle = p.c; X.fillRect(p.x - 2, p.y - 2, 4, 4); }
+  for (const p of fx.particles) {
+    X.globalAlpha = Math.min(1, p.life * 2); X.fillStyle = p.c;
+    X.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+  }
   X.globalAlpha = 1;
-  for (const fl of fx.floats) { X.globalAlpha = Math.min(1, fl.life * 1.5); text(fl.text, fl.x, fl.y, f(20, 700, true), fl.c, 'center'); }
+  for (const fl of fx.floats) { X.globalAlpha = Math.min(1, fl.life * 1.5); text(fl.text, fl.x, fl.y, f(fl.size, 700, true), fl.c, 'center'); }
   X.globalAlpha = 1;
 
-  drawRoute(game);
-  drawSegmentBanner(game);
-  X.strokeStyle = K.line; X.strokeRect(FX0 + 0.5, FY0 + 0.5, FW - 1, FH - 1);
+  drawRoute(L, game);
+  drawSegmentBanner(L, game);
+  X.restore();
+  X.strokeStyle = K.line; X.strokeRect(field.x + 0.5, field.y + 0.5, field.w - 1, field.h - 1);
+  setBlock(null);
 }

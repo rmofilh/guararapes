@@ -1,10 +1,11 @@
 // Telas sobrepostas: menu inicial, largada "EMBOSCADA!", pausa, vitória e derrota.
 
-import { X, W0, H0, view } from '../engine/canvas.js';
+import { X } from './ctx.js';
 import { DUR, INTRO_TIME } from '../config.js';
 import { LOSS } from '../game/battle.js';
 import { K, f } from './theme.js';
 import { text } from './primitives.js';
+import { MIN_W, MIN_H } from './layout.js';
 
 function card(x, y, w, h) {
   X.fillStyle = K.paper; X.fillRect(x, y, w, h);
@@ -12,8 +13,16 @@ function card(x, y, w, h) {
   X.strokeStyle = K.faint; X.strokeRect(x + 6.5, y + 6.5, w - 13, h - 13);
 }
 
+// Desenho em duas camadas: véus e faixas cobrem a janela inteira (coordenadas reais);
+// cartões e textos ficam num quadro virtual 1280×720 centrado e escalado.
+let Lc = null, DPRc = 1;
+function real() { X.setTransform(DPRc, 0, 0, DPRc, 0, 0); }
+function virt() { const o = Lc.overlay; X.setTransform(DPRc * o.s, 0, 0, DPRc * o.s, DPRc * o.ox, DPRc * o.oy); }
+
 function veil(a = 0.9) {
-  X.fillStyle = `rgba(231,221,198,${a})`; X.fillRect(0, 0, W0, H0);
+  real();
+  X.fillStyle = `rgba(231,221,198,${a})`; X.fillRect(0, 0, Lc.W, Lc.H);
+  virt();
 }
 
 function drawMenu() {
@@ -35,9 +44,12 @@ function drawIntro(game) {
   const a = Math.min(1, e / 0.12, (T - e) / 0.25);
   const punch = 1 + 0.35 * Math.max(0, 1 - e / 0.18) ** 2;
   X.globalAlpha = Math.max(0, a);
-  X.fillStyle = 'rgba(35,30,24,0.78)'; X.fillRect(0, 0, W0, H0);
-  X.fillStyle = K.red; X.fillRect(0, 250, W0, 190);
-  X.fillStyle = K.redDark; X.fillRect(0, 250, W0, 6); X.fillRect(0, 434, W0, 6);
+  const o = Lc.overlay, by = o.oy + 250 * o.s, bh = 190 * o.s, edge = 6 * o.s;
+  real();
+  X.fillStyle = 'rgba(35,30,24,0.78)'; X.fillRect(0, 0, Lc.W, Lc.H);
+  X.fillStyle = K.red; X.fillRect(0, by, Lc.W, bh);
+  X.fillStyle = K.redDark; X.fillRect(0, by, Lc.W, edge); X.fillRect(0, by + bh - edge, Lc.W, edge);
+  virt();
   X.save(); X.translate(640, 380); X.scale(punch, punch);
   text('EMBOSCADA!', 0, 0, f(150, 700), K.paper, 'center');
   X.restore();
@@ -81,10 +93,20 @@ function drawResult(game) {
   text('Espaço para jogar de novo', 640, 510, f(20, 700), K.ink, 'center');
 }
 
-export function drawScreens(game) {
+// Janela menor que o mínimo legível.
+export function drawTooSmall(L, DPR) {
+  X.setTransform(DPR, 0, 0, DPR, 0, 0);
+  X.fillStyle = K.bg; X.fillRect(0, 0, L.W, L.H);
+  const cx = L.W / 2, cy = L.H / 2;
+  text('Janela pequena demais', cx, cy - 10, f(28, 400), K.red, 'center');
+  text(`Aumente a janela para pelo menos ${MIN_W} × ${MIN_H} ou aperte F para tela cheia.`, cx, cy + 22, f(15, 400, true), K.soft, 'center');
+  text(`(agora: ${L.W} × ${L.H})`, cx, cy + 46, f(13, 400), K.soft, 'center');
+}
+
+export function drawScreens(L, game, DPR) {
   if (game.mode === 'play' && !game.paused) return;
-  const { DPR, S, OX, OY } = view;
-  X.setTransform(DPR * S, 0, 0, DPR * S, DPR * OX, DPR * OY);   // sem tremor
+  Lc = L; DPRc = DPR;
+  virt();   // sem tremor
   if (game.mode === 'menu') drawMenu();
   else if (game.mode === 'intro') drawIntro(game);
   else if (game.mode === 'over' || game.mode === 'win') drawResult(game);

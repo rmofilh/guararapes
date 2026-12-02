@@ -3,7 +3,6 @@
 
 import { N } from '../net/formations.js';
 import { K } from './theme.js';
-import { GX, GY, PITCH, CELL } from './layout.js';
 import { fxRng } from '../engine/random.js';
 
 export const fx = {
@@ -23,15 +22,18 @@ export function resetEffects(v) {
 export function flashOrder(k) { fx.orderFlash[k] = 1; }
 export function flashCells(indices) { for (const i of indices) fx.flash[i] = 1; }
 
-export function impactFx(col, row, grade, hit) {
-  const x = GX + col * PITCH + CELL / 2, y = GY + row * PITCH;
-  if (grade === 'Erro') fx.shake = 9;
+// Explosão no ponto de impacto (col, row na grade da tropa), em pixels do layout atual.
+export function impactFx(L, col, row, grade, hit) {
+  const { troop, s } = L;
+  const x = troop.x + col * troop.pitch + troop.cell / 2, y = troop.y + row * troop.pitch;
+  if (grade === 'Erro') fx.shake = 9 * s;
   for (let k = 0; k < (hit ? 22 : 10); k++) {
-    const a = -Math.PI * fxRng.next(), s = 60 + fxRng.next() * 220;
-    fx.particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.6 + fxRng.next() * 0.4,
-      c: hit ? (fxRng.next() < 0.5 ? K.red : K.ink) : K.gold });
+    const a = -Math.PI * fxRng.next(), sp = (60 + fxRng.next() * 220) * s;
+    fx.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: 420 * s, size: 4 * s,
+      life: 0.6 + fxRng.next() * 0.4, c: hit ? (fxRng.next() < 0.5 ? K.red : K.ink) : K.gold });
   }
-  fx.floats.push({ text: grade, x, y: GY - 14, life: 1, c: grade === 'Erro' ? K.red : grade === 'Bom' ? K.soft : K.gold });
+  fx.floats.push({ text: grade, x, y: troop.y - 14 * s, rise: 28 * s, size: 20 * s, life: 1,
+    c: grade === 'Erro' ? K.red : grade === 'Bom' ? K.soft : K.gold });
 }
 
 export function updateEffects(dt, v) {
@@ -40,9 +42,9 @@ export function updateEffects(dt, v) {
     fx.flash[i] = Math.max(0, fx.flash[i] - dt * 2.2);
   }
   for (let t = 0; t < 3; t++) fx.orderFlash[t] = Math.max(0, fx.orderFlash[t] - dt * 3);
-  for (const p of fx.particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 420 * dt; p.life -= dt; }
+  for (const p of fx.particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; p.life -= dt; }
   fx.particles = fx.particles.filter(p => p.life > 0);
-  for (const fl of fx.floats) { fl.y -= 28 * dt; fl.life -= dt * 0.9; }
+  for (const fl of fx.floats) { fl.y -= fl.rise * dt; fl.life -= dt * 0.9; }
   fx.floats = fx.floats.filter(fl => fl.life > 0);
   fx.shake = Math.max(0, fx.shake - dt * 30);
 }

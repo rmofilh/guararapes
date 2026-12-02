@@ -1,23 +1,25 @@
-// Canvas com resolução lógica fixa 1280×720, escalado para caber na janela.
+// Canvas da página: ocupa a janela inteira, na resolução real (devicePixelRatio até 1,5).
 
-export const W0 = 1280, H0 = 720;
+import { setContext } from '../render/ctx.js';
 
 export const C = document.getElementById('c');
-export const X = C.getContext('2d');
+setContext(C.getContext('2d'));
 
-// S: escala lógica → tela; OX/OY: margens para centralizar; DPR: densidade de pixels.
-export const view = { S: 1, OX: 0, OY: 0, DPR: Math.min(window.devicePixelRatio || 1, 1.5) };
+// W/H: tamanho da janela em pixels CSS; DPR: densidade usada no desenho.
+export const view = { W: innerWidth, H: innerHeight, DPR: 1, fullscreen: false };
 
 function resize() {
-  const { DPR } = view;
-  C.width = innerWidth * DPR; C.height = innerHeight * DPR;
-  C.style.width = innerWidth + 'px'; C.style.height = innerHeight + 'px';
-  view.S = Math.min(innerWidth / W0, innerHeight / H0);
-  view.OX = (innerWidth - W0 * view.S) / 2;
-  view.OY = (innerHeight - H0 * view.S) / 2;
+  view.DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+  view.W = innerWidth; view.H = innerHeight;
+  C.width = Math.round(view.W * view.DPR); C.height = Math.round(view.H * view.DPR);
+  C.style.width = view.W + 'px'; C.style.height = view.H + 'px';
 }
 addEventListener('resize', resize);
 resize();
 
-// Coordenadas da janela → coordenadas lógicas.
-export const toLogical = (cx, cy) => [(cx - view.OX) / view.S, (cy - view.OY) / view.S];
+document.addEventListener('fullscreenchange', () => { view.fullscreen = !!document.fullscreenElement; });
+
+export function toggleFullscreen() {
+  if (document.fullscreenElement) document.exitFullscreen?.();
+  else document.documentElement.requestFullscreen?.().catch(() => {});
+}

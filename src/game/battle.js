@@ -169,7 +169,9 @@ export function createGame({ seed = 1, pickType } = {}) {
     if (s.eTimer > 0.05) {
       s.eTimer = 0;
       s.history.push(net.energy());
+      s.mHistory.push([net.overlap(0), net.overlap(1), net.overlap(2)]);
       if (s.history.length > 170) s.history.shift();
+      if (s.mHistory.length > 170) s.mHistory.shift();
     }
     if (s.mode === 'play' && s.t >= DUR && s.threats.length === 0 && !s.pending) {
       s.mode = 'win'; s.progress = 1;
