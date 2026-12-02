@@ -8,15 +8,19 @@ import { freshSeed } from './engine/random.js';
 import { DMG, WEAR } from './config.js';
 import { PATTERNS } from './net/formations.js';
 import { createGame } from './game/battle.js';
-import { resetEffects, updateEffects, flashOrder, flashCells, impactFx } from './render/effects.js';
+import { resetEffects, updateEffects, flashOrder, impactFx } from './render/effects.js';
+import { tropa } from './render/troop.js';
+import { carregarArte, prepararArte, FELL } from './render/arte.js';
 import { draw } from './render/renderer.js';
 import { computeLayout, toOverlay } from './render/layout.js';
 import { PAUSE_BTNS } from './render/screens.js';
-import { runShot } from './debug/shots.js';
+import { runShot, bancada } from './debug/shots.js';
 
 const game = createGame({ seed: freshSeed() });
 const net = game.net;
-resetEffects(net.v);
+// Cada atualização de neurônio vira uma transição do soldado correspondente (só desenho).
+net.onUpdate = (i, before, after) => tropa.neuronio(i, before, after, game.state.target);
+resetEffects(net.v, game.state.target, game.state.seed);
 
 function newBattle() { game.start(freshSeed()); }
 const layout = () => computeLayout(view.W, view.H, view.DPR);
@@ -27,10 +31,10 @@ document.addEventListener('fullscreenchange', () => { if (!document.fullscreenEl
 // Acontecimentos da partida → efeitos visuais e som.
 export function drainEvents() {
   for (const ev of game.state.events) {
-    if (ev.type === 'start') { resetEffects(net.v); sfx.crash(); }
+    if (ev.type === 'start') { resetEffects(net.v, game.state.target, game.state.seed); sfx.crash(); }
     else if (ev.type === 'order') { flashOrder(ev.k); sfx.drum(); }
     else if (ev.type === 'impact') {
-      if (ev.hit.length) flashCells(ev.hit);
+      if (ev.hit.length) tropa.golpe(ev.hit, net.v, ev.col, ev.row, game.state.target);
       impactFx(layout(), ev.col, ev.row, ev.grade, ev.hit.length > 0);
       sfx[ev.grade === 'Perfeito' ? 'chime' : ev.grade === 'Bom' ? 'thud' : 'crash']();
     }
@@ -82,7 +86,7 @@ function tick(dt) {
   if (layout().tooSmall) game.setPaused(true);   // janela pequena demais: espera aumentar
   game.update(dt);
   drainEvents();
-  if (!game.state.paused) updateEffects(dt, net.v);
+  if (!game.state.paused) updateEffects(dt, net.v, game.state);
 }
 
 let last = performance.now();
@@ -93,6 +97,11 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 
+// Antes do primeiro quadro: fontes locais e sprites convertidos para o tamanho atual.
+await Promise.all([document.fonts.load(`400 24px ${FELL}`), document.fonts.load(`italic 400 24px ${FELL}`)]);
+await carregarArte();
+await prepararArte(layout());
+
 // Capturas de tela: index.html#shot=<cena>&seed=<n> monta a cena e congela.
 if (location.hash.startsWith('#shot=')) {
   sound.muted = true;
@@ -100,14 +109,18 @@ if (location.hash.startsWith('#shot=')) {
   frozen = true;
 }
 requestAnimationFrame(loop);
+document.body.dataset.pronto = '1';
 
 // Acesso pelo console do navegador, para depuração e testes.
 window.__g = {
   DMG, WEAR, game, net, P: PATTERNS, tick,
   get state() { return game.state; },
+  get L() { return layout(); },
   giveOrder: k => game.giveOrder(k),
   resetGame: newBattle,
   overlap: k => net.overlap(k),
   memoryIntegrity: () => net.integrity(),
-  updateOne: () => net.step()
+  updateOne: () => net.step(),
+  bancada: n => bancada(game, { tick, drainEvents, view }, n),
+  draw: () => draw(game.state, net, view)
 };

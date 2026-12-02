@@ -39,6 +39,20 @@ function stack(spec, x, w, top, bottom, gap, k) {
   return out;
 }
 
+// Tamanho da tropa (decisão do autor, etapa 2: escala G). O soldado é desenhado maior que a
+// célula (sold, em células) e a grade cresce na horizontal (gradeX) e na vertical (gradeY), para as
+// fileiras não se espremerem. Os tempos das ameaças não mudam; o caminho em pixels fica um pouco
+// mais curto, porque a tropa sobe junto com a grade.
+export const TROPA = { sold: 1.6, gradeX: 1.25, gradeY: 1.175 };
+
+// Passo da grade de antes (base) e célula da tropa para a altura H (pixels CSS).
+export const troopPitch = H => 0.6 * 22 * (H / 720);
+export const troopCell = H => troopPitch(H) * 19 / 22;
+// Larguras de desenho: soldado, inimigo (~1,5× o soldado) e artilharia (mesma escala, sprite mais largo).
+export const soldierWidth = H => TROPA.sold * troopCell(H);
+export const enemyWidth = H => 1.5 * soldierWidth(H);
+export const artilleryWidth = H => enemyWidth(H) * 80 / 48;
+
 let memo = null;
 export function computeLayout(W, H, DPR = 1) {
   if (memo && memo.W === W && memo.H === H && memo.DPR === DPR) return memo;
@@ -62,10 +76,13 @@ export function computeLayout(W, H, DPR = 1) {
   const left = stack(LEFT_BLOCKS, g, sideW, g, H - g, g, k);
   const right = stack(RIGHT_BLOCKS, field.x + fieldW + g, sideW, g, H - g, g, k);
 
-  // Tropa: ~60% do tamanho anterior, centrada e encostada no fundo do campo.
-  const pitch = 0.6 * 22 * s, cell = pitch * 19 / 22;
-  const gw = SIDE * pitch - (pitch - cell);
-  const troop = { x: field.x + (fieldW - gw) / 2, y: H - gw - 0.5 * pitch, w: gw, h: gw, pitch, cell };
+  // Tropa: centrada e encostada no fundo do campo. pitch = passo vertical; pitchX = horizontal.
+  const base = troopPitch(H), cell = troopCell(H), pitch = base * TROPA.gradeY, pitchX = base * TROPA.gradeX;
+  const gh = SIDE * pitch - (pitch - cell), gw = SIDE * pitchX - (pitchX - cell);
+  const troop = {
+    x: field.x + (fieldW - gw) / 2, y: H - gh - 0.5 * base, w: gw, h: gh, pitch, pitchX, cell,
+    soldierW: soldierWidth(H), enemyW: enemyWidth(H), artilleryW: artilleryWidth(H)
+  };
 
   const strip = { x: field.x, y: 0, w: fieldW, h: Math.round(24 * s) };   // progresso até Recife
   const laneTop = strip.h + 28 * s;                                         // onde as ameaças surgem

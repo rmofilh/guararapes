@@ -71,8 +71,7 @@ export const CHAOS = [
   { id: 'recife', sprite: 'chao-recife', nome: 'Chegada a Recife' }
 ];
 
-// Tamanho real de jogo (decisão do autor): o soldado tem ~1,15× o passo da grade da tropa,
-// entre 16 e 22 px; o inimigo, 1,75× o soldado (a artilharia é mais larga, na mesma escala).
-export const passoDaTropa = H => 0.6 * 22 * (H / 720);   // = layout.js, troop.pitch
-export const larguraSoldado = H => Math.max(16, Math.min(22, 1.15 * passoDaTropa(H)));
-export const larguraInimigo = (H, sprite) => 1.75 * larguraSoldado(H) * (sprite === 'inimigo-artilharia' ? 80 / 48 : 1);
+// Tamanho real de jogo: vem do layout (soldierWidth, enemyWidth, artilleryWidth em render/layout.js).
+
+// Tom do cabelo grisalho (cor aço da paleta), em ~12% dos soldados, sorteado por soldado.
+export const GRISALHO = C.aco;

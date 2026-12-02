@@ -4,8 +4,12 @@
 import { X, makeCanvas } from './ctx.js';
 import { K, f } from './theme.js';
 import { text, setBlock } from './primitives.js';
-import { fx } from './effects.js';
-import { N, SIDE, PATTERNS, ENEMIES } from '../net/formations.js';
+import { drawPuffs, drawStamps } from './effects.js';
+import { ENEMIES } from '../net/formations.js';
+import { tropa } from './troop.js';
+import { pacoteArte } from './arte.js';
+import { pintar } from '../art/sprites.js';
+import { INIMIGOS, C } from '../art/paleta.js';
 import { SEGMENTS, segmentAt, distanceAt } from '../game/route.js';
 import { isVisible, isTypeKnown, travelTime, visibleWindow } from '../game/spawner.js';
 import { EVENTS } from '../game/events.js';
@@ -95,34 +99,105 @@ function drawFoliage(L, scroll, a, edgeY) {
   X.restore();
 }
 
-const threatX = (L, th) => L.troop.x + th.col * L.troop.pitch + L.troop.cell / 2;
+const threatX = (L, th) => L.troop.x + th.col * L.troop.pitchX + L.troop.cell / 2;
 function threatY(L, th, t) {
   const p = Math.max(0, Math.min(1, (t - th.t0) / (th.t1 - th.t0)));
   return L.laneTop + (L.impactY - L.laneTop) * p;
 }
 
+// Altura dos pés em cada sprite de frente (fração da altura): botas no y ≈ 62,9 do viewBox
+// -4..64; a artilharia apoia nas rodas.
+const PES_INI = { 'inimigo-granadeiro': 0.984, 'inimigo-mosqueteiro': 0.984, 'inimigo-mosqueteiro-mira': 0.984, 'inimigo-artilharia': 0.93 };
+const hashT = th => { const h = Math.imul(Math.round(th.t1 * 1000) ^ 0x9e37, 2654435761) >>> 0; return h; };
+
+// Inimigo de frente, com marcha e ação perto do impacto (só desenho; o tempo vem da ameaça).
 function drawThreat(L, th, t) {
   if (!isVisible(th, t)) return;                 // escondido na mata
   const fade = Math.min(1, (t - th.visibleFrom) / 0.08);
   if (!isTypeKnown(th, t)) { drawShape(L, th, t, fade); return; }   // fumaça: só o vulto
-  X.save(); X.translate(threatX(L, th), threatY(L, th, t)); X.scale(L.s, L.s); X.globalAlpha = fade;
-  X.fillStyle = K.blue; X.strokeStyle = K.blue;
-  if (th.type === 0) {            // granadeiros: cunha de chevrons
-    for (let k = 0; k < 3; k++) {
-      X.beginPath(); X.moveTo(-18, -26 + k * 10); X.lineTo(0, -12 + k * 10); X.lineTo(18, -26 + k * 10);
-      X.lineTo(18, -20 + k * 10); X.lineTo(0, -6 + k * 10); X.lineTo(-18, -20 + k * 10); X.closePath(); X.fill();
-    }
-  } else if (th.type === 1) {     // mosqueteiros: bloco de fileiras
-    for (let r = 0; r < 3; r++) for (let c = 0; c < 6; c++) X.fillRect(-26 + c * 9, -24 + r * 9, 6, 6);
-  } else {                        // artilharia: bala com rastro
-    X.globalAlpha = 0.25 * fade;
-    for (let k = 1; k < 5; k++) { X.beginPath(); X.arc(0, -k * 11, 9 - k * 1.5, 0, Math.PI * 2); X.fill(); }
-    X.globalAlpha = fade; X.beginPath(); X.arc(0, 0, 10, 0, Math.PI * 2); X.fill();
+  const pk = pacoteArte(L), x = threatX(L, th), y = threatY(L, th, t);
+  const p = Math.max(0, Math.min(1, (t - th.t0) / (th.t1 - th.t0)));
+  const h = hashT(th), tom = h % 3, esc = L.troop.soldierW / 18;
+  let nome = INIMIGOS[th.type].sprite, dy = 0, rot = 0;
+  const w = th.type === 2 ? L.troop.artilleryW : L.troop.enemyW;
+  if (th.type === 2) {
+    // artilharia: avança sem balançar; nos últimos 12% dispara e recua
+    if (p > 0.88) { const e = (p - 0.88) / 0.12; dy = -3.2 * esc * Math.sin(Math.PI * Math.min(1, e * 1.6)) * (e < 0.62 ? 1 : 0); }
+    else dy = -0.5 * esc * Math.abs(Math.sin(t * 9 + h));
+  } else {
+    const ph = t * 2 * Math.PI * 1.7 + (h % 628) / 100;   // marcha: passo a passo, com balanço
+    dy = -1.8 * esc * Math.abs(Math.sin(ph));
+    rot = 0.035 * Math.sin(ph);
+    if (th.type === 1 && p > 0.8) { nome = 'inimigo-mosqueteiro-mira'; dy = 0; rot = 0; }   // levanta a arma e aponta
   }
-  X.restore();
+  if (pk) {
+    const img = pk.ini[nome][tom], hh = w * img.h0 / img.w0;
+    X.save(); X.globalAlpha = fade; X.translate(x, y + dy); X.rotate(rot);
+    pintar(X, img, -w / 2, -hh * PES_INI[nome], w);
+    if (th.type === 0) sparks(-w / 2 + w * 13.8 / 48, -hh * PES_INI[nome] + hh * 2.8 / 68, esc, t, h);   // pavio aceso
+    if (th.type === 2 && p > 0.88) muzzleSmoke(pk, L, (p - 0.88) / 0.12, -hh * PES_INI[nome] + hh * 50.2 / 68, w);
+    if (th.type === 1 && p > 0.93) {   // o tiro: clarão na boca do mosquete e um sopro de fumaça
+      const mx = -w / 2 + w * 20.4 / 48, my = -hh * PES_INI[nome] + hh * 33.6 / 68, e = (p - 0.93) / 0.07;
+      X.save(); X.translate(mx, my + w * 0.1); muzzleSmoke(pk, L, 0.2 + 0.6 * e, 0, w * 0.55); X.restore();
+      muzzleFlash(mx, my, w, e, t, h);
+    }
+    X.restore();
+  }
+  // rótulo: nome do inimigo em tinta, com contorno de papel
+  const font = f(Math.max(13, 12 * L.s), 400, true), ly = y + Math.max(13, 13 * L.s);
   X.globalAlpha = fade;
-  text(ENEMIES[th.type], threatX(L, th), threatY(L, th, t) + 22 * L.s, f(12 * L.s, 400, true), K.blue, 'center');
+  X.font = font; X.textAlign = 'center'; X.lineJoin = 'round'; X.lineWidth = 3; X.strokeStyle = C.papel;
+  X.strokeText(ENEMIES[th.type], x, ly);
+  text(ENEMIES[th.type], x, ly, font, C.tinta, 'center');
   X.globalAlpha = 1;
+}
+
+// Faíscas do pavio: traços curtos em ocre e urucum, sorteados de novo a cada 1/30 s.
+function sparks(x, y, esc, t, h) {
+  let r = (Math.floor(t * 30) * 7919 + h) >>> 0;
+  const rnd = () => { r = (Math.imul(r ^ (r >>> 15), 2246822519) + 0x6d2b79f5) >>> 0; return r / 4294967296; };
+  X.lineCap = 'round'; X.lineWidth = Math.max(1, 0.7 * esc);
+  for (let k = 0; k < 5; k++) {
+    const a = -Math.PI / 2 + (rnd() - 0.5) * 2.6, l0 = (0.6 + rnd()) * esc, l1 = l0 + (1.2 + rnd() * 2.2) * esc;
+    X.strokeStyle = k % 2 ? C.urucum : C.ocre;
+    X.beginPath(); X.moveTo(x + Math.cos(a) * l0, y + Math.sin(a) * l0); X.lineTo(x + Math.cos(a) * l1, y + Math.sin(a) * l1); X.stroke();
+  }
+}
+
+// Clarão do tiro: estrela entalhada de raios desiguais (ocre por fora, urucum por dentro, miolo de
+// papel), redesenhada a cada 1/30 s; cresce na hora do disparo e some.
+function muzzleFlash(x, y, w, e, t, h) {
+  let r = (Math.floor(t * 30) * 2654435761 + h) >>> 0;
+  const rnd = () => { r = (Math.imul(r ^ (r >>> 13), 1274126177) + 0x9e3779b9) >>> 0; return r / 4294967296; };
+  const R = w * 0.42 * (e < 0.25 ? 0.6 + 1.6 * e : 1 - 0.45 * (e - 0.25)), a = e < 0.55 ? 1 : Math.max(0, 1 - (e - 0.55) / 0.45);
+  if (a <= 0) return;
+  const estrela = (raio, n, cor) => {
+    X.beginPath();
+    for (let k = 0; k < 2 * n; k++) {
+      const ang = (k / (2 * n)) * Math.PI * 2 + 0.3, rr = k % 2 ? raio * 0.38 : raio * (0.65 + 0.35 * rnd());
+      k ? X.lineTo(x + Math.cos(ang) * rr, y + Math.sin(ang) * rr * 0.85) : X.moveTo(x + Math.cos(ang) * rr, y + Math.sin(ang) * rr * 0.85);
+    }
+    X.closePath(); X.fillStyle = cor; X.fill(); X.stroke();
+  };
+  X.save(); X.globalAlpha *= a; X.strokeStyle = C.tinta; X.lineWidth = Math.max(1, w * 0.03); X.lineJoin = 'round';
+  estrela(R, 9, C.ocre);
+  estrela(R * 0.55, 7, C.urucum);
+  X.beginPath(); X.arc(x, y, R * 0.16, 0, Math.PI * 2); X.fillStyle = C.papel; X.fill();
+  X.restore();
+}
+
+// Fumaça na boca do canhão ao disparar: cresce para a frente e se desfaz.
+function muzzleSmoke(pk, L, e, y, w) {
+  const img = pk.fumaca;
+  for (let k = 0; k < 2; k++) {
+    const u = Math.min(1, e * 1.3 - k * 0.15);
+    if (u <= 0) continue;
+    const sw = w * (0.35 + 0.55 * u) * (1 - 0.25 * k);
+    X.save(); X.globalAlpha *= Math.max(0, 1 - u * 0.85);
+    X.translate((k - 0.5) * w * 0.18 * u, y + w * 0.16 * u);
+    pintar(X, img, -sw / 2, -sw * img.h0 / img.w0 / 2, sw);
+    X.restore();
+  }
 }
 
 // Vulto na fumaça: dá para ver que algo vem, mas não o tipo.
@@ -166,22 +241,6 @@ function drawEventBanner(L, game) {
   text(E.name, b.x + b.w / 2, b.y + 24 * s, f(22 * s, 700), against ? K.paper : K.green, 'center');
   text(E.line, b.x + b.w / 2, b.y + 42 * s, f(12 * s, 400, true), against ? K.paper : K.soft, 'center');
   X.globalAlpha = 1;
-}
-
-function drawTroop(L, target) {
-  const tgt = PATTERNS[target], { troop } = L, P = troop.pitch, CELL = troop.cell, dot = Math.max(2, 4 * L.s * 0.6);
-  for (let i = 0; i < N; i++) {
-    const r = (i / SIDE) | 0, c = i % SIDE, x = troop.x + c * P, y = troop.y + r * P;
-    if (tgt[i] > 0) { X.strokeStyle = 'rgba(176,128,42,0.55)'; X.strokeRect(x - 1.5, y - 1.5, CELL + 3, CELL + 3); }
-    const d = (fx.cellD[i] + 1) / 2;              // 0 = vazio, 1 = soldado
-    X.fillStyle = 'rgba(35,30,24,0.10)'; X.fillRect(x + CELL / 2 - dot / 2, y + CELL / 2 - dot / 2, dot, dot);
-    if (d > 0.02) {
-      const s = CELL * d, o = (CELL - s) / 2;
-      X.fillStyle = K.red; X.fillRect(x + o, y + o, s, s);
-      X.fillStyle = K.redDark; X.fillRect(x + o, y + o + s * 0.78, s, s * 0.22);
-    }
-    if (fx.flash[i] > 0) { X.fillStyle = `rgba(239,231,212,${fx.flash[i] * 0.85})`; X.fillRect(x, y, CELL, CELL); }
-  }
 }
 
 // Faixa fina no topo do campo: progresso do Boqueirão até Recife, com os trechos marcados.
@@ -246,15 +305,9 @@ export function drawField(L, game) {
   drawSmoke(L, game, scroll);
   // Ameaças por cima das folhas: as escondidas nem são desenhadas.
   for (const th of game.threats) drawThreat(L, th, game.t);
-  drawTroop(L, game.target);
-
-  for (const p of fx.particles) {
-    X.globalAlpha = Math.min(1, p.life * 2); X.fillStyle = p.c;
-    X.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
-  }
-  X.globalAlpha = 1;
-  for (const fl of fx.floats) { X.globalAlpha = Math.min(1, fl.life * 1.5); text(fl.text, fl.x, fl.y, f(fl.size, 700, true), fl.c, 'center'); }
-  X.globalAlpha = 1;
+  tropa.desenhar(L);
+  drawPuffs(X, L);
+  drawStamps(X, L);
 
   drawRoute(L, game);
   drawSegmentBanner(L, game);

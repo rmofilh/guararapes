@@ -2,7 +2,7 @@
 <!-- Terço de Henrique Dias, de costas (tecla S · cunha de assalto).
      Chapéu de copa com aba e fita ocre, camisa de algodão cru, faixa ocre, facão erguido na mão direita
      (à direita da tela, porque o soldado está de costas), calças escuras. -->
-<style>:root{--pele:#4A2E22}.pele{fill:var(--pele)}.pele-t{stroke:var(--pele)}</style>
+<style>:root{--pele:#4A2E22;--cabelo:#1E1A16}.cabelo{fill:var(--cabelo)}.pele{fill:var(--pele)}.pele-t{stroke:var(--pele)}</style>
 <g stroke-linecap="round" stroke-linejoin="round">
   <!-- calças escuras -->
   <path d="M16.4 34L16 48.4M23.6 34L24 48.4" stroke="#1E1A16" stroke-width="6.6"/>
@@ -37,7 +37,7 @@
   <circle class="pele" cx="20" cy="10.6" r="4.7" stroke="#1E1A16" stroke-width="1.1"/>
   <ellipse class="pele" cx="15.2" cy="11" rx=".9" ry="1.5" stroke="#1E1A16" stroke-width=".6"/>
   <ellipse class="pele" cx="24.8" cy="11" rx=".9" ry="1.5" stroke="#1E1A16" stroke-width=".6"/>
-  <path d="M15.6 8.4Q15.4 13.4 17.8 14.4L22.2 14.4Q24.6 13.4 24.4 8.4Z" fill="#1E1A16"/>
+  <path class="cabelo" d="M15.6 8.4Q15.4 13.4 17.8 14.4L22.2 14.4Q24.6 13.4 24.4 8.4Z" stroke="#1E1A16" stroke-width=".7"/>
   <!-- chapéu de copa com aba, fita ocre -->
   <path d="M15.6 8.2Q15.2 0 20 -0.4Q24.8 0 24.4 8.2Z" fill="#1E1A16"/>
   <path d="M15.7 5.6L24.3 5.6L24.4 7.6L15.6 7.6Z" fill="#D9A441" stroke="#1E1A16" stroke-width=".55"/>

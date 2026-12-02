@@ -29,6 +29,9 @@ export class HopfieldNet {
     this.biasActive = false;
     this.perm = []; this.k = N;           // ordem aleatória da varredura assíncrona
     this.since = 0;                       // passos seguidos sem nenhuma mudança
+    // Ouvinte opcional de cada atualização: onUpdate(i, antes, depois). Só observa: é chamado
+    // depois da decisão e não muda nenhum valor nem a ordem dos sorteios (usado pelo desenho).
+    this.onUpdate = null;
   }
 
   reset(state) {
@@ -65,9 +68,11 @@ export class HopfieldNet {
   updateNeuron(i) {
     const u = this.potential(i), v = this.v;
     const n = u > 0 ? 1 : u < 0 ? -1 : v[i];
-    if (n !== v[i]) { v[i] = n; this.since = 0; return true; }
-    this.since++;
-    return false;
+    const before = v[i];
+    if (n !== before) { v[i] = n; this.since = 0; }
+    else this.since++;
+    if (this.onUpdate) this.onUpdate(i, before, n);
+    return n !== before;
   }
 
   // Uma varredura completa (N passos assíncronos).

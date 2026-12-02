@@ -82,9 +82,18 @@ O formato de trabalho é este:
 - cada um é **convertido uma vez**, na carga, para imagens prontas (canvas fora da tela), uma para cada combinação de sprite e tom de pele;
 - nunca converta SVG a cada quadro.
 
+**Acabamento de xilogravura** (decisão do autor, etapa 2). Entra na mesma conversão única, nunca por quadro (`src/art/sprites.js`):
+- contorno levemente irregular (deslocamento suave do traço);
+- textura de goiva e grão sobre as áreas de cor;
+- hachuras diagonais no lado da sombra (luz do alto à esquerda);
+- **contorno fino de papel** (~1 px na resolução real) em volta de cada soldado e inimigo, para destacar a figura em chão escuro.
+
 **Tamanhos de referência:**
-- soldado da tropa: cerca de 16 a 22 px de largura na tela;
-- inimigo: cerca de 1,5 a 2 vezes o soldado;
+- soldado da tropa: desenhado **maior que a célula**, sobrepondo levemente os vizinhos. **Escala G** (decisão do autor, etapa 2; `TROPA` em `src/render/layout.js`):
+  - soldado ≈ 1,6 × a célula;
+  - grade ~25% mais larga e ~17,5% mais alta que a original, para as fileiras não se espremerem;
+  - os tempos das ameaças não mudam; a tropa inteira cabe no campo e fica longe da faixa de entrada nas 4 resoluções testadas;
+- inimigo: ~1,5 vez o soldado; a artilharia, maior, na mesma escala;
 - retratos: 100 a 140 px.
 
 **Nesse tamanho, quem lê é a silhueta.** Cada personagem precisa ser reconhecível só pelo contorno: o que está na cabeça, a arma e a cor de destaque.
@@ -97,7 +106,13 @@ O terço desenhado em cada célula é **sempre o da ordem ativa**. Na troca de f
 |---|---|---|
 | A · linha de tiro | **Vidal de Negreiros**: luso-brasileiros e mestiços | chapéu de aba larga; gibão de couro; **bandoleira cruzada nas costas** com cargas ocre; faixa anil na cintura; cano da **espingarda** apontando para cima, sobre o ombro; calção e meias |
 | S · cunha de assalto | **Henrique Dias**: soldados negros, libertos e escravizados | chapéu de copa com aba; **camisa de algodão cru**; faixa ocre; **facão erguido** na mão direita; calças escuras |
-| D · ordem dispersa | **Camarão**: guerreiros potiguaras | cabelo preto em cuia, **pequeno diadema de penas** (urucum e ocre); **pintura de jenipapo** nas costas (linhas e zigue-zague); tanga; **arco erguido** na mão esquerda |
+| D · ordem dispersa | **Camarão**: guerreiros potiguaras | cabelo preto em cuia, chapado, com um só brilho de entalhe; **pequeno diadema de penas** (urucum e ocre); **pintura de jenipapo** nas costas (traços curvos e pontos, padrão genérico); tanga; **arco erguido** na mão esquerda |
+
+**Decisões do autor (etapa 2):**
+- **Calçados:** Vidal e Henrique Dias usam o mesmo sapato escuro, e Camarão vai descalço.
+- **Acréscimos aprovados:** fita ocre no chapéu de Henrique Dias e cordão de urucum na cintura de Camarão.
+- **Jenipapo:** padrões genéricos, que não copiam nenhum grafismo específico dos potiguaras. Evite riscos retos e paralelos, que lembram armadura; no cabelo, evite riscos verticais, que lembram a viseira de um elmo.
+- **Cabelo grisalho:** em ~10 a 15% dos soldados (12 de 100), na mesma proporção nos três terços. É sorteado por soldado e fica fixo pela partida, na cor `aço` da paleta.
 
 ### 5.2 O inimigo (de frente): a WIC
 
@@ -115,6 +130,10 @@ Nos rótulos, use os nomes dos inimigos (mosqueteiros, granadeiros, artilharia).
 
 - **Cartões de ordem:** um retrato de cada líder (Vidal, Henrique Dias, Camarão), com a mesma moldura e o mesmo tratamento para os três.
 - **Sigismund von Schkoppe:** chapéu de aba larga com pluma, gola de renda branca, faixa laranja, bigode. Aparece no evento "Ordem de Schkoppe" e no painel do LVQ.
+- **Decisões do autor (etapa 2):**
+  - cada líder aparece com a sua arma no retrato: o cano da espingarda (Vidal), o facão (Henrique Dias) e o arco (Camarão);
+  - no retrato de Vidal, o anil vai na fita do chapéu;
+  - Schkoppe tem a pluma branca (papel) e a moldura com um filete laranja interno, que marca o lado inimigo.
 - São **representações de época**, não retratos fiéis. Não invente marcas pessoais (cicatrizes, mutilações, traços específicos).
 
 ## 6. Regras de representação (não negociáveis)
@@ -124,7 +143,7 @@ Nos rótulos, use os nomes dos inimigos (mosqueteiros, granadeiros, artilharia).
 3. **Os rostos são simples e iguais em tratamento** para todos: nenhum traço físico exagerado. De costas, nem há rosto.
 4. **Potiguaras não usam o cocar das planícies norte-americanas** (de outro povo e de outro continente). Use o diadema pequeno de penas, a pintura de urucum e jenipapo e o arco.
 5. **Postura de soldado** para todos, firme e em ação.
-6. **Variedade dentro dos grupos:** tons de pele e, quando couber, idades diferentes. As notas do projeto falam de "diversas faixas etárias".
+6. **Variedade dentro dos grupos:** tons de pele e, quando couber, idades diferentes. As notas do projeto falam de "diversas faixas etárias". Na tropa, a idade aparece no cabelo grisalho (seção 5.1).
 7. **Na dúvida sobre um detalhe cultural, pergunte.** Não invente.
 
 ## 7. Animação (só desenho, nunca a rede)
@@ -142,11 +161,11 @@ Nos rótulos, use os nomes dos inimigos (mosqueteiros, granadeiros, artilharia).
 
 **Golpes e notas:**
 - **Golpe:** os soldados atingidos piscam e são arremessados. Poeira e fumaça em espirais de xilogravura no ponto de impacto, e tremor de tela no "Erro".
-- **Notas** (Perfeito, Bom, Erro) aparecem como **carimbos** entalhados que batem no campo e somem.
+- **Notas** (Perfeito, Bom, Erro) aparecem como **carimbos** entalhados que batem no campo e somem. São **só de tinta, sem fundo de papel** (Perfeito em ocre, Bom em mata, Erro em urucum), com o mesmo contorno de papel de 1 px dos soldados (decisão do autor, etapa 2).
 
 **Inimigos:**
 - marcham com balanço;
-- o mosqueteiro levanta a arma perto do impacto;
+- o mosqueteiro levanta a arma perto do impacto e aponta. No quadro de mira, o cano e a boca da arma são exagerados para ler no tamanho real; no tiro, um **clarão** entalhado (estrela de raios em ocre e urucum, miolo de papel) sai da boca, com um sopro de fumaça (decisão do autor, etapa 2);
 - a granada solta faíscas;
 - o canhão recua com fumaça.
 

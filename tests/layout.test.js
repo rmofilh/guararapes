@@ -73,10 +73,10 @@ for (const [W, H] of SIZES) {
     // colunas até as bordas, com respiro mínimo
     assert.ok(L.left.title.x <= 12 && W - (L.right.clock.x + L.right.clock.w) <= 12 + 1);
     assert.ok(L.left.help.y + L.left.help.h >= H - 13 && L.right.weights.y + L.right.weights.h >= H - 13);
-    // tropa inteira no campo, encostada no fundo, menor que antes; pista acima dela
+    // tropa inteira no campo, encostada no fundo; pista acima dela
     assert.ok(inside(L.troop, L.field));
     assert.ok(H - (L.troop.y + L.troop.h) <= L.troop.pitch);
-    assert.ok(L.troop.h < 0.2 * H);
+    assert.ok(L.troop.h < 0.22 * H);   // grade da escala G (decisão do autor): ~21% da altura
     assert.ok(L.laneTop > L.strip.y + L.strip.h && L.impactY < L.troop.y && L.impactY - L.laneTop > 0.55 * H);
     // aviso de trecho no terço central, abaixo da faixa de progresso
     assert.ok(L.banner.y >= H / 3 - EPS && L.banner.y + L.banner.h <= 2 * H / 3 + EPS);

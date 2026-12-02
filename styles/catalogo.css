@@ -129,3 +129,8 @@ body.quadro #quadro { display: block; }
 
 .par-silhueta .amp canvas { image-rendering: pixelated; }
 .par-silhueta .amp { grid-column: 2 / 4; }
+
+/* Prancha III: antes e depois da textura */
+.antes-depois { display: flex; gap: 1.2vw; align-items: flex-end; }
+.antes-depois figure { margin: 0; text-align: center; }
+.antes-depois figcaption { font-family: var(--fell); font-style: italic; font-size: 15px; }

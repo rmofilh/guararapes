@@ -3,6 +3,8 @@
 
 import { SEGMENTS } from '../game/route.js';
 import { isTypeKnown } from '../game/spawner.js';
+import { draw } from '../render/renderer.js';
+import { X } from '../render/ctx.js';
 
 const DT = 1 / 60;
 
@@ -87,7 +89,7 @@ export function runShot(hash, game, h) {
   }
   // Tropa assentada numa formação (k) ou no meio de uma troca: campo limpo para ver a tropa.
   const formation = /^formacao([0-2])$/.exec(scene);
-  if (formation || scene === 'troca') {
+  if (formation || scene === 'troca' || scene === 'erro') {
     run(game, h, perfect, () => game.state.t >= 30);
     const s = game.state;
     s.pending = null; s.threats = [];
@@ -95,6 +97,13 @@ export function runShot(hash, game, h) {
     game.giveOrder(k);
     run(game, h, null, () => s.t >= 31.6);                     // ordem aplicada e rede assentada
     if (scene === 'troca') { s.cool = 0; game.giveOrder(1); run(game, h, null, () => s.t >= 31.78); }
+    // Golpe de Erro: mosqueteiros (pedem a cunha, S) chegando à tropa em linha de tiro (A).
+    // Só depuração: a ameaça é posta à mão, as regras do impacto são as de sempre.
+    if (scene === 'erro') {
+      const t1 = s.t + 0.5;
+      s.threats.push({ col: 3, type: 1, t0: t1 - 2.4, t1, visibleFrom: t1 - 2.4, done: false });
+      run(game, h, null, () => s.t >= t1 - 0.3);
+    }
     return;
   }
   if (scene === 'pausa') { run(game, h, perfect, () => game.state.t >= 32); game.setPaused(true); return; }
@@ -108,4 +117,26 @@ export function runShot(hash, game, h) {
     // deixa os efeitos do golpe final assentarem
     for (let i = 0; i < 40; i++) h.updateEffects(DT, game.net.v);
   }
+}
+
+// Bancada de desempenho (só depuração): mede tick + desenho quadro a quadro no pior caso, com a
+// tropa inteira em transição (ordem nova a cada 0,4 s) e um golpe de Erro a cada 0,67 s.
+// h: { tick(dt), view }. Devolve as médias e o pior quadro, em ms.
+// Cada quadro termina lendo 1 pixel do canvas: isso obriga o navegador a rasterizar o quadro ali
+// mesmo (sem isso, ele acumula vários quadros e paga tudo de uma vez num só, e a medida mente).
+export function bancada(game, h, n = 300) {
+  const s = game.state, tempos = [];
+  for (let i = 0; i < n; i++) {
+    s.mode = 'play'; s.paused = false;
+    if (i % 24 === 0) { s.cool = 0; game.giveOrder(((i / 24) | 0) % 3); }
+    if (i % 40 === 20) game.impact({ type: (s.target + 1) % 3, col: 1 + (i % 8), t1: s.t });
+    const t0 = performance.now();
+    h.tick(DT);
+    draw(game.state, game.net, h.view);
+    X.getImageData(0, 0, 1, 1);
+    tempos.push(performance.now() - t0);
+  }
+  tempos.sort((a, b) => a - b);
+  const media = tempos.reduce((a, b) => a + b, 0) / n;
+  return { quadros: n, media, p99: tempos[Math.floor(n * 0.99)], pior: tempos[n - 1] };
 }

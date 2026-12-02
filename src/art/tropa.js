@@ -13,34 +13,38 @@
 
 import { PATTERNS, SIDE, N } from '../net/formations.js';
 import { makeRng } from '../engine/random.js';
+import { pintar } from './sprites.js';
+
+// Altura dos pés no sprite de costas (fração da altura: y = 50 no viewBox -6..52).
+export const PES = 56 / 58;
 
 export const DUR = { sai: 340, entra: 380, gira: 370, meiaVolta: 150, pulo: 260, tick: 180, atrasoMax: 520 };
 
 // Interpola quadros-chave {o: posição 0..1, ...valores} no instante normalizado u.
-function quadros(keys, u) {
+export function quadros(keys, u) {
   let a = keys[0], b = keys[keys.length - 1];
   for (let i = 0; i < keys.length - 1; i++) if (u >= keys[i].o && u <= keys[i + 1].o) { a = keys[i]; b = keys[i + 1]; break; }
   const f = b.o === a.o ? 1 : (u - a.o) / (b.o - a.o), out = {};
   for (const k in a) if (k !== 'o') out[k] = a[k] + (b[k] - a[k]) * f;
   return out;
 }
-const easeIn = u => u * u * (1.4 - 0.4 * u);
-const easeOut = u => 1 - easeIn(1 - u);
-const clamp01 = u => Math.max(0, Math.min(1, u));
+export const easeIn = u => u * u * (1.4 - 0.4 * u);
+export const easeOut = u => 1 - easeIn(1 - u);
+export const clamp01 = u => Math.max(0, Math.min(1, u));
 
 // Quadros das transições, em unidades da referência (sprite de 30 px); escalados no desenho.
-const SAI = [{ o: 0, y: 0, s: 1, a: 1 }, { o: 0.4, y: -12, s: 1.08, a: 1 }, { o: 1, y: 6, s: 0.15, a: 0 }];
-const ENTRA = [{ o: 0, y: -16, s: 0.2, a: 0 }, { o: 0.65, y: 2, s: 1.12, a: 1 }, { o: 1, y: 0, s: 1, a: 1 }];
-const GIRO_1 = [{ o: 0, y: 0, sx: 1 }, { o: 1, y: -10, sx: 0 }];
-const GIRO_2 = [{ o: 0, y: -10, sx: 0 }, { o: 0.7, y: 1, sx: 1.1 }, { o: 1, y: 0, sx: 1 }];
+export const SAI = [{ o: 0, y: 0, s: 1, a: 1 }, { o: 0.4, y: -12, s: 1.08, a: 1 }, { o: 1, y: 6, s: 0.15, a: 0 }];
+export const ENTRA = [{ o: 0, y: -16, s: 0.2, a: 0 }, { o: 0.65, y: 2, s: 1.12, a: 1 }, { o: 1, y: 0, s: 1, a: 1 }];
+export const GIRO_1 = [{ o: 0, y: 0, sx: 1 }, { o: 1, y: -10, sx: 0 }];
+export const GIRO_2 = [{ o: 0, y: -10, sx: 0 }, { o: 0.7, y: 1, sx: 1.1 }, { o: 1, y: 0, sx: 1 }];
 
 export function criarTropa({ seed = 7, nTons = 4 } = {}) {
   const rng = makeRng(seed);
-  const sold = [];
+  const sold = [], grisalhos = new Set(rng.shuffle(N).slice(0, 12));   // ~12% de cabelo grisalho
   for (let i = 0; i < N; i++) {
     sold.push({
       i, r: (i / SIDE) | 0, c: i % SIDE, on: false, k: 0,
-      tom: rng.int(nTons),                       // índice do tom no grupo do terço
+      tom: rng.int(nTons), gris: grisalhos.has(i),  // tom no grupo do terço; cabelo grisalho
       fase: rng.next(), periodo: 450 + rng.next() * 350, amp: 1 + rng.next() * 2,
       anim: null, pulos: []
     });
@@ -94,9 +98,9 @@ export function criarTropa({ seed = 7, nTons = 4 } = {}) {
       }
     },
 
-    // Desenha a tropa com o canto da grade em (x0, y0). `sprite(k, tom)` devolve o canvas pronto.
+    // Desenha a tropa com o canto da grade em (x0, y0). `sprite(k, tom, gris)` devolve o canvas pronto.
     // `esc` converte os px da skill para a escala da tela (1 = soldado de 16 px).
-    desenhar(ctx, x0, y0, passo, agora, sprite, esc = 1) {
+    desenhar(ctx, x0, y0, passo, agora, sprite, esc = 1, passoX = passo) {
       const ref = esc * 16 / 30;                 // unidades da referência (sprite de 30 px)
       for (const s of sold) {                    // fileiras de cima primeiro: profundidade de multidão
         const a = s.anim;
@@ -116,21 +120,20 @@ export function criarTropa({ seed = 7, nTons = 4 } = {}) {
           }
         }
         if (!vis || alfa <= 0.01) continue;
-        const img = sprite(k, s.tom);
+        const img = sprite(k, s.tom, s.gris);
         if (!img) continue;
         // balanço parado: 1 a 3 px, ±3°, no ritmo próprio do soldado
         const u = ((agora / s.periodo) + s.fase) % 1, w = 2 * Math.PI * u;
         dy += -s.amp * esc * (1 - Math.cos(w)) / 2;
         const rot = (3 * Math.PI / 180) * Math.sin(w + 0.6);
         for (const p of s.pulos) { const v = (agora - p.t0) / DUR.pulo; if (v >= 0 && v < 1) dy -= p.h * esc * Math.sin(Math.PI * Math.pow(v, 0.8)); }
-        const cx = x0 + s.c * passo + passo / 2, pe = y0 + (s.r + 1) * passo - passo * 0.06;
-        const W = img.cssW, H = img.cssH;
+        const cx = x0 + s.c * passoX + passo / 2, pe = y0 + (s.r + 1) * passo - passo * 0.06;
         ctx.save();
         ctx.translate(cx, pe + dy);
         ctx.rotate(rot);
         ctx.scale(sx, sy);
         ctx.globalAlpha = alfa;
-        ctx.drawImage(img, -W / 2, -H * (56 / 58), W, H);   // pés (y = 50 no viewBox -6..52) na base da célula
+        pintar(ctx, img, -img.w0 / 2, -img.h0 * PES);   // pés (y = 50 no viewBox -6..52) na base da célula
         ctx.restore();
       }
     }

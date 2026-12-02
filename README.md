@@ -47,7 +47,7 @@ npm run bots        # tabela de balanceamento com jogadores automáticos (50 par
 Capturas de tela: com o servidor no ar, `index.html#shot=<cena>&seed=<n>` monta a cena e congela
 (`intro`, `boqueirao`, `campo`, `mata1`, `mangue`, `mata2`, `recife`, `pausa`, `falsa`, `memoria`,
 `formacao0`, `formacao1`, `formacao2`, `troca`, `schkoppe`, `evento-mercenarios`, `evento-sol`,
-`evento-fumaca`, `evento-schkoppe`;
+`evento-fumaca`, `evento-schkoppe`, `erro` (mosqueteiros chegando à tropa em linha de tiro);
 `&fs=1` mostra o botão no estado de tela cheia). O tamanho da captura é o da janela do navegador.
 As de referência estão em `docs/capturas/`.
 
@@ -55,7 +55,17 @@ As de referência estão em `docs/capturas/`.
 
 A estética segue a skill do projeto em `.claude/skills/arte-guararapes/` (cordel e xilogravura). Com o servidor no ar, o catálogo fica em <http://localhost:8080/catalogo.html>. Ele mostra a paleta, as fontes, os terços, os inimigos, os retratos, o tamanho real sobre cada chão, a tropa animada (teclas `A` `S` `D`), o folheto pendurado e o teste de silhueta.
 
-Os sprites são SVGs em `assets/sprites/`, convertidos uma vez em canvas por `src/art/sprites.js`. As fontes ficam em `assets/fonts/`. Para gerar as capturas de novo: `node tools/capturas-catalogo.mjs http://localhost:8080` (saída em `docs/capturas/estetica-1/`). A lista de verificação e as dúvidas estão em `docs/estetica/etapa-1.md`. O jogo ainda não usa nada disso.
+Os sprites são SVGs em `assets/sprites/`. Cada um é convertido uma vez em canvas por `src/art/sprites.js`, já com o acabamento de xilogravura: contorno irregular, goiva, grão, hachuras e contorno de papel. As fontes ficam em `assets/fonts/`.
+
+No jogo (etapa 2), a tropa e os inimigos são esses sprites:
+- **Cada soldado é um neurônio.** O `hopfield.js` avisa cada atualização (`net.onUpdate`), e o soldado sai, entra ou gira para o terço da ordem ativa. A troca de formação aparece como uma onda, no ritmo da atualização assíncrona.
+- **Golpes:** os atingidos piscam e são arremessados. Há poeira e fumaça em espiral, e as notas aparecem como carimbos.
+
+Capturas:
+- jogo: `node tools/capturas-jogo.mjs http://localhost:8080`, com saída em `docs/capturas/estetica-2/`;
+- catálogo da etapa 1: `node tools/capturas-catalogo.mjs http://localhost:8080`, com saída em `docs/capturas/estetica-1/`.
+
+As listas de verificação estão em `docs/estetica/`.
 
 ## Estrutura
 
@@ -81,19 +91,23 @@ src/
     input.js          teclado e mouse
     audio.js          sons sintetizados (Web Audio)
     random.js         gerador com semente (mulberry32): gauss, shuffle…
-  debug/shots.js    cenas para capturas de tela
+  art/              arte (camada só de desenho): paleta, conversão dos SVGs, folheto, catálogo
+  debug/shots.js    cenas para capturas de tela e bancada de desempenho
   render/           desenho (só lê o estado)
     ctx.js            contexto de desenho (trocável por um falso nos testes)
     theme.js          paleta e fontes
     layout.js         computeLayout(W, H): campo, tropa, blocos laterais, escala
     primitives.js     painel, texto, barra, miniatura de formação
-    effects.js        animações, partículas, tremor
-    field.js          campo central, ameaças, tropa
+    arte.js           sprites prontos para o tamanho atual (convertidos uma vez por tamanho)
+    troop.js          a tropa: um soldado por neurônio, transições ligadas à rede, golpes
+    effects.js        poeira, fumaça, lascas, carimbos das notas, tremor
+    field.js          campo central, inimigos de frente (marcha e ações), tropa
     hud.js            blocos laterais: ordens, gráfico de m, energia, matriz W…
     screens.js        menu, largada, pausa, vitória, derrotas
     renderer.js       monta o quadro
-tests/              suíte (node:test): rede, desgaste, impacto, fim de jogo, rota, pausa, desempenho, bots, layout, LVQ, eventos
+tests/              suíte (node:test): rede, desgaste, impacto, fim de jogo, rota, pausa, desempenho, bots, layout, LVQ, eventos, desenho
 tools/bots.js       jogadores automáticos para balanceamento
+tools/capturas-*.mjs, cdp.mjs   capturas com o Chromium headless (catálogo e jogo)
 ```
 
 As dependências seguem uma direção só: `net` ← `game` ← `main` → `render`. A rede e as regras não conhecem a tela: `game/battle.js` registra acontecimentos em `state.events`, e o `main.js` os transforma em efeitos e som. Toda aleatoriedade das regras passa por um gerador com semente, então a mesma semente reproduz a mesma partida.

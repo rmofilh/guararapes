@@ -5,12 +5,12 @@
 // Parâmetros de URL (para capturas): ?prancha=<id> · ?res=1366|1920|janela · ?t=<ms> (relógio
 // congelado) · ?troca=0-1@200 · ?seed=<n> · ?quadro=1 (só a tropa ampliada) · ?chao=<id>|papel.
 
-import { C, PALETA, PELES, TERCOS, INIMIGOS, RETRATOS, CHAOS, larguraSoldado, larguraInimigo } from './paleta.js';
-import { carregarSprites, preparar, variante, proporcao } from './sprites.js';
+import { C, PALETA, PELES, TERCOS, INIMIGOS, RETRATOS, CHAOS, GRISALHO } from './paleta.js';
+import { carregarSprites, preparar, variante, proporcao, pintar, ACABADO, LIMPO } from './sprites.js';
 import { criarTropa } from './tropa.js';
 import { criarFolheto } from './folheto.js';
 import { numeroFixo } from './texto.js';
-import { computeLayout } from '../render/layout.js';
+import { computeLayout, soldierWidth, enemyWidth, artilleryWidth } from '../render/layout.js';
 import { SIDE } from '../net/formations.js';
 
 const Q = new URLSearchParams(location.search);
@@ -21,6 +21,11 @@ const TROCA = (Q.get('troca') || '').match(/^([0-2])-([0-2])@(\d+)$/);
 const SEED = +Q.get('seed') || 7;
 let RES = Q.get('res') || (QUADRO ? '1366' : 'janela');
 let CHAO = Q.get('chao') || (QUADRO ? 'papel' : 'boqueirao');
+// Tamanhos reais de jogo (layout.js).
+const larguraSoldado = H => soldierWidth(H);
+const larguraInimigo = (H, sprite) => (sprite === 'inimigo-artilharia' ? artilleryWidth(H) : enemyWidth(H));
+// Acabamento de um sprite de personagem com o tom dado (e cabelo grisalho, se pedido).
+const acab = (tom, gris = false, base = ACABADO) => ({ ...base, tom, cabelo: gris ? GRISALHO : undefined });
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -42,37 +47,37 @@ function tela(c, w, h) {
 // Preenche um retângulo com o papel ou com o ladrilho de chão (escala 1 = 128 px por ladrilho).
 async function fundo(ctx, chao, x, y, w, h, escala = 1) {
   if (chao === 'papel') { ctx.fillStyle = C.papel; ctx.fillRect(x, y, w, h); return; }
-  const tile = await preparar('chao-' + chao, null, 128 * escala, DPR);
+  const tile = await preparar('chao-' + chao, 128 * escala, DPR);
   const p = ctx.createPattern(tile, 'repeat');
   p.setTransform(new DOMMatrix().scale(1 / DPR));
   ctx.save(); ctx.translate(x, y); ctx.fillStyle = p; ctx.fillRect(0, 0, w, h); ctx.restore();
 }
 function fundoSync(ctx, chao, w, h, escala) {    // versão síncrona para o laço (ladrilho já em cache)
   if (chao === 'papel') { ctx.fillStyle = C.papel; ctx.fillRect(0, 0, w, h); return; }
-  const tile = variante('chao-' + chao, null, 128 * escala, DPR);
+  const tile = variante('chao-' + chao, 128 * escala, DPR);
   if (!tile) return;
   const p = ctx.createPattern(tile, 'repeat');
   p.setTransform(new DOMMatrix().scale(1 / DPR));
   ctx.fillStyle = p; ctx.fillRect(0, 0, w, h);
 }
 
-// Desenha um sprite já convertido, com os pés (base) em (x, base).
-function sprite(ctx, nome, tom, largura, x, base) {
-  const img = variante(nome, tom, largura, DPR);
-  if (img) ctx.drawImage(img, Math.round(x), Math.round(base - img.cssH), img.cssW, img.cssH);
+// Desenha um sprite já convertido, com os pés (base do desenho) em (x, base).
+function sprite(ctx, nome, tom, largura, x, base, o = acab(tom)) {
+  const img = variante(nome, largura, DPR, o);
+  if (img) pintar(ctx, img, Math.round(x), Math.round(base - img.h0));
   return img;
 }
 
-// Canvas do tamanho exato de um sprite.
-async function canvasDeSprite(nome, tom, largura) {
-  const img = await preparar(nome, tom, largura, DPR);
+// Canvas do tamanho exato de um sprite (com a margem do contorno). o: acabamento.
+async function canvasDeSprite(nome, largura, o = {}) {
+  const img = await preparar(nome, largura, DPR, o);
   const c = document.createElement('canvas');
   tela(c, img.cssW, img.cssH).drawImage(img, 0, 0, img.cssW, img.cssH);
   return c;
 }
 
-const SPRITES = [...TERCOS.map(t => t.sprite), ...INIMIGOS.map(i => i.sprite), ...RETRATOS.map(r => r.sprite),
-  ...CHAOS.map(c => c.sprite), 'xilo-emboscada'];
+const SPRITES = [...TERCOS.map(t => t.sprite), ...INIMIGOS.map(i => i.sprite), 'inimigo-mosqueteiro-mira', 'fumaca', 'poeira',
+  ...RETRATOS.map(r => r.sprite), ...CHAOS.map(c => c.sprite), 'xilo-emboscada'];
 
 // ---------------------------------------------------------------- Prancha I: paleta
 function montarPaleta() {
@@ -125,15 +130,21 @@ function desenharPlacar(agora) {
 // ---------------------------------------------------------------- Pranchas III e IV: terços e inimigos
 async function montarTercos() {
   const g = $('tercos-grade'); g.innerHTML = '';
-  const hBig = Math.max(170, Math.min(470, innerHeight * 0.44)), hMed = Math.max(70, innerHeight * 0.13);
+  const hBig = Math.max(170, Math.min(400, innerHeight * 0.36, innerWidth * 0.19)), hMed = Math.max(70, innerHeight * 0.12);
   for (const t of TERCOS) {
     const f = el('div', 'ficha');
     f.appendChild(el('div', 'topo', `<span class="carimbo">${t.tecla}</span><div><h3>${t.nome}</h3><div class="sub">${t.formacao} · ${t.arma}</div></div>`));
-    f.appendChild(await canvasDeSprite(t.sprite, t.peles[1], hBig / proporcao(t.sprite)));
+    // antes (traço limpo, da etapa 1) e depois (goiva, grão, hachura, contorno irregular e de papel)
+    const ad = el('div', 'antes-depois');
+    for (const [rot, o] of [['antes', acab(t.peles[1], false, LIMPO)], ['depois', acab(t.peles[1])]]) {
+      const fig = el('figure'); fig.appendChild(await canvasDeSprite(t.sprite, hBig / proporcao(t.sprite), o));
+      fig.appendChild(el('figcaption', null, rot)); ad.appendChild(fig);
+    }
+    f.appendChild(ad);
     const tons = el('div', 'tons');
-    for (const tom of t.peles) {
-      const fig = el('figure'); fig.appendChild(await canvasDeSprite(t.sprite, tom, hMed / proporcao(t.sprite)));
-      fig.appendChild(el('figcaption', null, tom)); tons.appendChild(fig);
+    for (const [j, tom] of t.peles.entries()) {
+      const fig = el('figure'); fig.appendChild(await canvasDeSprite(t.sprite, hMed / proporcao(t.sprite), acab(tom, j === 3)));
+      fig.appendChild(el('figcaption', null, j === 3 ? `${tom} · grisalho` : tom)); tons.appendChild(fig);
     }
     f.appendChild(tons);
     f.appendChild(el('div', 'faixa')).style.background = t.cor;
@@ -147,11 +158,15 @@ async function montarInimigos() {
   for (const t of INIMIGOS) {
     const f = el('div', 'ficha');
     f.appendChild(el('div', 'topo', `<div><h3>${t.nome}</h3><div class="sub">vencidos por: ${t.vencido}</div></div>`));
-    f.appendChild(await canvasDeSprite(t.sprite, PELES.wic[1], hBig / proporcao(t.sprite)));
+    f.appendChild(await canvasDeSprite(t.sprite, hBig / proporcao(t.sprite), acab(PELES.wic[1])));
     const tons = el('div', 'tons');
     for (const tom of PELES.wic) {
-      const fig = el('figure'); fig.appendChild(await canvasDeSprite(t.sprite, tom, hMed / proporcao(t.sprite)));
+      const fig = el('figure'); fig.appendChild(await canvasDeSprite(t.sprite, hMed / proporcao(t.sprite), acab(tom)));
       fig.appendChild(el('figcaption', null, tom)); tons.appendChild(fig);
+    }
+    if (t.id === 'mosqueteiro') {   // quadro de mira, usado perto do impacto
+      const fig = el('figure'); fig.appendChild(await canvasDeSprite('inimigo-mosqueteiro-mira', hMed / proporcao(t.sprite), acab(PELES.wic[1])));
+      fig.appendChild(el('figcaption', null, 'apontando')); tons.appendChild(fig);
     }
     f.appendChild(tons);
     f.appendChild(el('div', 'sil', t.silhueta));
@@ -166,11 +181,11 @@ async function montarRetratos() {
   const wBig = Math.min(colW * 0.92, innerHeight * 0.42 * 120 / 140);
   for (const r of RETRATOS) {
     const f = el('div', 'retrato');
-    f.appendChild(await canvasDeSprite(r.sprite, null, wBig));
+    f.appendChild(await canvasDeSprite(r.sprite, wBig));
     f.appendChild(el('h3', null, r.nome));
     f.appendChild(el('div', 'rotulo', r.papel));
     const reais = el('div', 'reais');
-    reais.appendChild(await canvasDeSprite(r.sprite, null, 120));
+    reais.appendChild(await canvasDeSprite(r.sprite, 120));
     reais.appendChild(el('div', 'rotulo', 'em 120 px,<br>tamanho real'));
     f.appendChild(reais);
     g.appendChild(f);
@@ -182,8 +197,8 @@ async function montarRetratos() {
 async function linhaReal(c, H, chao, larguraMax, todosTons = true) {
   const sw = larguraSoldado(H), ew = larguraInimigo(H, ''), aw = larguraInimigo(H, 'inimigo-artilharia');
   const prep = [];
-  for (const t of TERCOS) for (const tom of (todosTons ? t.peles : [t.peles[1]])) prep.push(preparar(t.sprite, tom, sw, DPR));
-  for (const i of INIMIGOS) prep.push(preparar(i.sprite, PELES.wic[1], i.sprite === 'inimigo-artilharia' ? aw : ew, DPR));
+  for (const t of TERCOS) for (const tom of (todosTons ? t.peles : [t.peles[1]])) prep.push(preparar(t.sprite, sw, DPR, acab(tom)));
+  for (const i of INIMIGOS) prep.push(preparar(i.sprite, i.sprite === 'inimigo-artilharia' ? aw : ew, DPR, acab(PELES.wic[1])));
   await Promise.all(prep);
   const hIni = ew * proporcao('inimigo-mosqueteiro');
   const n = todosTons ? 4 : 1, passo = todosTons ? sw : sw * 1.7, grupo = sw * (todosTons ? 0.6 : 0.7), sep = sw * 1.4;
@@ -227,7 +242,7 @@ async function montarSilhueta() {
   const g = $('silhueta-grade'); g.innerHTML = '';
   for (const [nome, H] of [['1366×768', 768], ['1920×1080', 1080]]) {
     const par = el('div', 'par-silhueta');
-    par.appendChild(el('div', 'rotulo', `${nome}<br>em cores · em cinza`));
+    par.appendChild(el('div', 'rotulo', `${nome}<br>soldado ${fmt(larguraSoldado(H), 1)} px`));
     const cor = document.createElement('canvas'), cinza = document.createElement('canvas');
     par.appendChild(cor); par.appendChild(cinza);
     const { w, h } = await linhaReal(cor, H, 'papel', 1e4, false);
@@ -239,15 +254,16 @@ async function montarSilhueta() {
       d.data[i] = d.data[i + 1] = d.data[i + 2] = y;
     }
     xc.setTransform(1, 0, 0, 1, 0, 0); xc.putImageData(d, 0, 0);
-    // ampliação 3× sem suavizar: mostra exatamente os pixels do tamanho real
-    const f = Math.max(2, Math.min(3, Math.floor(innerWidth * 0.8 / w)));
-    const amp = document.createElement('canvas'), xa = tela(amp, w * f, h * f);
-    xa.imageSmoothingEnabled = false; xa.drawImage(cinza, 0, 0, w * f, h * f);
-    par.appendChild(el('div', 'rotulo', `cinza, ampliado ${f}×<br>pixel a pixel`));
-    const caixa = el('div', 'amp'); caixa.appendChild(amp); par.appendChild(caixa);
+    {   // ampliação sem suavizar: mostra exatamente os pixels do tamanho real
+      const f = Math.max(2, Math.min(3, Math.floor(innerWidth * 0.8 / w)));
+      const amp = document.createElement('canvas'), xa = tela(amp, w * f, h * f);
+      xa.imageSmoothingEnabled = false; xa.drawImage(cinza, 0, 0, w * f, h * f);
+      par.appendChild(el('div', 'rotulo', `cinza, ampliado ${f}×`));
+      const caixa = el('div', 'amp'); caixa.appendChild(amp); par.appendChild(caixa);
+    }
     g.appendChild(par);
   }
-  g.appendChild(el('p', 'nota', 'Em cinza, quem separa os três terços é o contorno: aba larga com o cano da espingarda (Vidal), chapéu de copa com o braço e o facão erguidos (Henrique Dias), cabeça em cuia com o diadema e o arco (Camarão). Os inimigos: forquilha e mosquete cruzado, granada erguida com a bolsa, e o reparo largo com duas rodas.'));
+  g.appendChild(el('p', 'nota', 'Em cinza, quem separa os três terços é o contorno: aba larga com o cano da espingarda (Vidal), chapéu de copa com o braço e o facão erguidos (Henrique Dias), cabeça em cuia com o diadema e o arco (Camarão). Os inimigos: forquilha e mosquete cruzado, granada erguida com a bolsa, e o reparo largo com duas rodas. Todos com a textura e o contorno de papel do jogo.'));
 }
 
 // ---------------------------------------------------------------- Prancha VII: tropa
@@ -256,30 +272,32 @@ let campo = null, zoom = null;
 
 async function montarTropa() {
   const H = refH(), W = refW(), L = computeLayout(W, H);
-  const sw = larguraSoldado(H), passo = L.troop.pitch, esc = sw / 16;
+  const sw = larguraSoldado(H), passo = L.troop.pitch, passoX = L.troop.pitchX, esc = sw / 18;
   // campo: a largura do campo do jogo (40% da tela), recortado na altura que cabe na prancha
   const cw = Math.min(L.field.w, Math.floor(innerWidth * 0.4)), ch = Math.max(260, Math.min(H, innerHeight - 190));
-  const ox = L.troop.x - L.field.x - (L.field.w - cw) / 2 + L.troop.cell / 2 - passo / 2;
+  const ox = L.troop.x - L.field.x - (L.field.w - cw) / 2 + L.troop.cell / 2 - passo / 2;   // canto da grade
   const oy = ch - (H - L.troop.y);
   // ampliada 2×: sprites convertidos no dobro do tamanho (não é uma ampliação borrada)
-  const pz = 2 * passo, zw = Math.ceil(SIDE * pz + 2 * pz), zh = Math.ceil(SIDE * pz + 3.2 * pz);
+  const pz = 2 * passo, pzx = 2 * passoX, zw = Math.ceil(SIDE * pzx + 2 * pz), zh = Math.ceil(SIDE * pz + 3.2 * pz);
   const prep = [];
-  for (const t of TERCOS) for (const tom of t.peles) { prep.push(preparar(t.sprite, tom, sw, DPR)); prep.push(preparar(t.sprite, tom, 2 * sw, DPR)); }
-  for (const c of CHAOS) { prep.push(preparar(c.sprite, null, 128, DPR)); prep.push(preparar(c.sprite, null, 256, DPR)); }
+  for (const t of TERCOS) for (const tom of t.peles) for (const gr of [false, true]) {
+    prep.push(preparar(t.sprite, sw, DPR, acab(tom, gr))); prep.push(preparar(t.sprite, 2 * sw, DPR, acab(tom, gr)));
+  }
+  for (const c of CHAOS) { prep.push(preparar(c.sprite, 128, DPR)); prep.push(preparar(c.sprite, 256, DPR)); }
   await Promise.all(prep);
   if (!QUADRO) {
-    campo = { ctx: tela($('campo'), cw, ch), w: cw, h: ch, ox, oy, passo, sw, esc };
-    $('campo-rotulo').textContent = `campo, em tamanho real (${resNome()}): passo ${fmt(passo, 1)} px, soldado ${fmt(sw, 1)} px`;
+    campo = { ctx: tela($('campo'), cw, ch), w: cw, h: ch, ox, oy, passo, passoX, sw, esc };
+    $('campo-rotulo').textContent = `campo, em tamanho real (${resNome()}): passo ${fmt(passoX, 1)} × ${fmt(passo, 1)} px, soldado ${fmt(sw, 1)} px`;
   }
   const zc = QUADRO ? $('quadro-canvas') : $('zoom');
-  zoom = { ctx: tela(zc, zw, zh), w: zw, h: zh, ox: pz, oy: zh - SIDE * pz - 0.6 * pz, passo: pz, sw: 2 * sw, esc: 2 * esc };
+  zoom = { ctx: tela(zc, zw, zh), w: zw, h: zh, ox: pz, oy: zh - SIDE * pz - 0.6 * pz, passo: pz, passoX: pzx, sw: 2 * sw, esc: 2 * esc };
 }
 
 function desenharTropaEm(v, agora, escalaChao) {
   if (!v) return;
   const x = v.ctx;
   fundoSync(x, CHAO, v.w, v.h, escalaChao);
-  tropa.desenhar(x, v.ox, v.oy, v.passo, agora, (k, tom) => variante(TERCOS[k].sprite, TERCOS[k].peles[tom], v.sw, DPR), v.esc);
+  tropa.desenhar(x, v.ox, v.oy, v.passo, agora, (k, tom, gr) => variante(TERCOS[k].sprite, v.sw, DPR, acab(TERCOS[k].peles[tom], gr)), v.esc, v.passoX);
 }
 
 function montarControles() {
@@ -304,14 +322,14 @@ function ordem(k) { tropa.ordenar(k, relogio()); marcarOrdem(); }
 function medir() {
   if (!campo) return;
   const t = criarTropa({ seed: 99 }), c = document.createElement('canvas');
-  const x = tela(c, campo.w, campo.h), sp = (k, tom) => variante(TERCOS[k].sprite, TERCOS[k].peles[tom], campo.sw, DPR);
+  const x = tela(c, campo.w, campo.h), sp = (k, tom, gr) => variante(TERCOS[k].sprite, campo.sw, DPR, acab(TERCOS[k].peles[tom], gr));
   t.inicial(0); t.ruido = 1;
   const n = 600, t0 = performance.now();
   for (let i = 0; i < n; i++) {
     const a = i * (1000 / 60);
     if (i % 60 === 0) t.ordenar(((i / 60) | 0) % 3, a);
     t.atualizar(a);
-    t.desenhar(x, campo.ox, campo.oy, campo.passo, a, sp, campo.esc);
+    t.desenhar(x, campo.ox, campo.oy, campo.passo, a, sp, campo.esc, campo.passoX);
   }
   const ms = (performance.now() - t0) / n;
   $('bench').textContent = `desenho da tropa: ${fmt(ms, 2)} ms por quadro (média de ${n} quadros com trocas de terço e ruído máximo; orçamento de 16,7 ms para 60 quadros/s). Sem filtros de canvas; sprites pré-convertidos.`;
@@ -325,7 +343,7 @@ async function montarFolheto() {
   const campoW = Math.min(refW() * 0.4, innerWidth * 0.6);
   let fw = Math.min(0.7 * campoW, (ch - 70) / 1.12);
   const xw = fw * 0.85;
-  const xilo = await preparar('xilo-emboscada', null, xw, DPR);
+  const xilo = await preparar('xilo-emboscada', xw, DPR);
   folheto = criarFolheto({ titulo: 'EMBOSCADA!', subtitulo: 'Boqueirão dos Guararapes, 1648', xilo, largura: Math.round(fw), dpr: DPR });
   varal = { ctx: tela($('varal'), cw, ch), w: cw, h: ch, y: 34 };
   folheto.entrar(varal.y);
