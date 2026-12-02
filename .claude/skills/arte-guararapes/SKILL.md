@@ -1,0 +1,252 @@
+---
+name: arte-guararapes
+description: Guia visual e processo da estética do jogo Guararapes · Hopfield (cordel e xilogravura, Pernambuco 1648). Use em qualquer tarefa que desenhe, anime ou altere a aparência do jogo, da interface ou da apresentação.
+---
+
+# Arte de Guararapes: guia visual e processo
+
+Este guia define **como o jogo deve parecer** e **como trabalhar na estética**. Ele vale para personagens, cenários, animações, telas, painéis e a apresentação embutida. As decisões aqui já foram aprovadas pelo autor. Não as mude por conta própria: se algo não estiver coberto ou parecer impossível, pare e pergunte.
+
+**Regra de ouro:** a estética nunca altera a rede, as regras, os tempos ou o balanceamento. Tudo aqui é uma camada de desenho por cima da lógica. A suíte de testes e os bots têm que continuar passando sem nenhuma mudança nos números.
+
+---
+
+## 1. Conceito: a batalha recontada como cordel
+
+O jogo se apresenta como uma **xilogravura de cordel nordestino**. A xilogravura é a arte gráfica de Pernambuco (Bezerros, Caruaru, J. Borges).
+
+- O cordel veio séculos depois de 1648. É uma **lente**, não uma reconstituição: "a peleja de Guararapes contada à maneira do cordel".
+- O cordel é **só visual**. Não há textos rimados.
+- **Linguagem visual:**
+  - traço preto grosso e entalhado;
+  - superfícies chapadas, sem gradientes;
+  - hachuras e riscos de goiva como textura;
+  - papel como fundo;
+  - poucas cores fortes.
+- **O que evitar:** visual genérico de "jogo de navegador", neon, gradientes brilhantes, sombras suaves, ícones de biblioteca e emoji.
+
+## 2. Paleta
+
+| Nome | Hex | Uso |
+|---|---|---|
+| tinta | `#1E1A16` | todo contorno, texto, entalhe |
+| papel | `#EFE3C8` | fundo base, folhetos |
+| papel sombra | `#E6D8B8` | painéis, algodão cru, meias |
+| urucum | `#B8321F` | destaque do terço de Camarão; perigo e erro |
+| ocre | `#D9A441` | destaque do terço de Henrique Dias; "Perfeito", combos, ouro |
+| anil | `#2C5A73` | destaque do terço de Vidal; peso negativo no mapa de W |
+| mata | `#2F5D3A` | vegetação, sucesso |
+| couro | `#8B5A2B` | gibões, cabos, coronhas |
+| terra vermelha | `#A4532F` | chão do Boqueirão |
+| lama | `#5E4A36` | mangue |
+| laranja da WIC | `#E07A1F` | **exclusivo do inimigo**: faixas, bandeiras, Schkoppe |
+| couro claro | `#C9A46A` | colete de couro holandês |
+| aço | `#A3A39C` | morriões, lâminas, canos |
+| bronze | `#B0813A` | **exclusivo do canhão da artilharia** |
+
+- O laranja **nunca** aparece do lado da nossa tropa.
+- O urucum nas **barras** de "Erro" e "falsa memória" é aceitável, porque é a cor do perigo.
+- Cada **terço** é identificado pela **cor de destaque** (faixa, penas, bandoleira), **nunca pela cor da pele**.
+
+### Tons de pele (variam dentro de cada grupo)
+
+| Grupo | Tons |
+|---|---|
+| Terço de Vidal (luso-brasileiros e mestiços) | `#D9AE8E` `#C89B7B` `#B07F5E` `#A87556` |
+| Terço de Henrique Dias | `#6B4530` `#5C3A28` `#4A2E22` `#3E271D` |
+| Terço de Camarão (potiguaras) | `#A06B47` `#9B6644` `#8A5A3C` `#7A4E33` |
+| Holandeses (WIC) | `#F0C8A8` `#E2B89A` `#D4A383` |
+
+Cada soldado sorteia um tom do seu grupo e o mantém pela partida inteira.
+
+## 3. Tipografia
+
+- **IM Fell English** (regular e itálico) para títulos, folhetos, nomes de trecho, eventos e cartões de ordem. Ela reproduz tipos de impressão do século XVII.
+- **EB Garamond** para os textos menores dos painéis.
+- **Números do placar e dos gráficos** (tempo, pontos, porcentagens, m, energia) precisam de **largura fixa**, para não "dançarem". Se a fonte não tiver algarismos tabulares no canvas, desenhe dígito a dígito em caixas de largura fixa.
+- **Baixe os arquivos `.woff2` para `assets/fonts/`** e carregue com `@font-face`. O jogo não pode depender da internet para as fontes. Espere `document.fonts.load(...)` antes do primeiro quadro.
+- Tamanho mínimo de texto: 13 px na resolução real.
+
+## 4. Câmera e perspectiva: oblíqua
+
+- **O cenário é visto de cima** e rola de cima para baixo (a tropa avança para o topo).
+- **Os personagens aparecem em pé**, levemente vistos de cima, como na maioria dos jogos 2D de visão superior.
+- **A nossa tropa aparece de costas:** a câmera vem atrás dela na caçada.
+- **Os holandeses aparecem de frente,** vindo na nossa direção.
+- **Ordem de desenho:** as fileiras de cima (mais longe) são desenhadas primeiro, e as de baixo por cima delas, o que dá profundidade de multidão. Cada soldado pode ultrapassar a altura da própria célula para cima.
+
+## 5. Personagens
+
+O formato de trabalho é este:
+- cada sprite é um **arquivo SVG** separado em `assets/sprites/`;
+- cada um é **convertido uma vez**, na carga, para imagens prontas (canvas fora da tela), uma para cada combinação de sprite e tom de pele;
+- nunca converta SVG a cada quadro.
+
+**Tamanhos de referência:**
+- soldado da tropa: cerca de 16 a 22 px de largura na tela;
+- inimigo: cerca de 1,5 a 2 vezes o soldado;
+- retratos: 100 a 140 px.
+
+**Nesse tamanho, quem lê é a silhueta.** Cada personagem precisa ser reconhecível só pelo contorno: o que está na cabeça, a arma e a cor de destaque.
+
+### 5.1 A nossa tropa (de costas): um terço por formação
+
+O terço desenhado em cada célula é **sempre o da ordem ativa**. Na troca de formação, a tropa vira o terço da nova ordem. Os povos **não se misturam** nesta versão.
+
+| Tecla · formação | Terço | Silhueta de costas |
+|---|---|---|
+| A · linha de tiro | **Vidal de Negreiros**: luso-brasileiros e mestiços | chapéu de aba larga; gibão de couro; **bandoleira cruzada nas costas** com cargas ocre; faixa anil na cintura; cano da **espingarda** apontando para cima, sobre o ombro; calção e meias |
+| S · cunha de assalto | **Henrique Dias**: soldados negros, libertos e escravizados | chapéu de copa com aba; **camisa de algodão cru**; faixa ocre; **facão erguido** na mão direita; calças escuras |
+| D · ordem dispersa | **Camarão**: guerreiros potiguaras | cabelo preto em cuia, **pequeno diadema de penas** (urucum e ocre); **pintura de jenipapo** nas costas (linhas e zigue-zague); tanga; **arco erguido** na mão esquerda |
+
+### 5.2 O inimigo (de frente): a WIC
+
+Todos os holandeses têm o **padrão europeu**: capacete de ferro (morrião), colete de couro e **faixa laranja** cruzada no peito.
+
+| Tipo | Vencido por | Silhueta de frente |
+|---|---|---|
+| Mosqueteiro | facão (S) | morrião com crista; colete de couro claro; faixa laranja; **mosquete no ombro e forquilha** na outra mão; botas |
+| Granadeiro | espingarda (A) | morrião; colete; **bolsa de granadas** a tiracolo; **granada com pavio aceso** erguida |
+| Artilharia | arco (D) | **canhão de bronze** (cor `bronze` da paleta) num reparo de madeira, com dois artilheiros atrás; fumaça na boca do canhão ao disparar |
+
+Nos rótulos, use os nomes dos inimigos (mosqueteiros, granadeiros, artilharia).
+
+### 5.3 Retratos (bustos em xilogravura)
+
+- **Cartões de ordem:** um retrato de cada líder (Vidal, Henrique Dias, Camarão), com a mesma moldura e o mesmo tratamento para os três.
+- **Sigismund von Schkoppe:** chapéu de aba larga com pluma, gola de renda branca, faixa laranja, bigode. Aparece no evento "Ordem de Schkoppe" e no painel do LVQ.
+- São **representações de época**, não retratos fiéis. Não invente marcas pessoais (cicatrizes, mutilações, traços específicos).
+
+## 6. Regras de representação (não negociáveis)
+
+1. **Mesma dignidade e mesmo nível de detalhe** para os três povos e para o inimigo. Ninguém é caricato, cômico ou servil.
+2. **O que distingue os grupos é vestimenta, armas e adornos.** A pele não basta e não serve como código.
+3. **Os rostos são simples e iguais em tratamento** para todos: nenhum traço físico exagerado. De costas, nem há rosto.
+4. **Potiguaras não usam o cocar das planícies norte-americanas** (de outro povo e de outro continente). Use o diadema pequeno de penas, a pintura de urucum e jenipapo e o arco.
+5. **Postura de soldado** para todos, firme e em ação.
+6. **Variedade dentro dos grupos:** tons de pele e, quando couber, idades diferentes. As notas do projeto falam de "diversas faixas etárias".
+7. **Na dúvida sobre um detalhe cultural, pergunte.** Não invente.
+
+## 7. Animação (só desenho, nunca a rede)
+
+**Nossa tropa:**
+- **Balanço parado:** cada soldado sobe e desce de 1 a 3 px, com leve inclinação de ±3°, em ritmo próprio (fase e duração sorteadas).
+- **Agitação:** a cada fração de segundo, alguns soldados sorteados dão um pulinho de 4 a 9 px. **A amplitude da agitação cresce com o ruído da rede:** tropa tensa, tropa agitada.
+
+**Transições ligadas à rede:**
+- A camada de desenho escuta cada **atualização de neurônio** (exponha um evento no `hopfield.js` **sem mudar a lógica**).
+  - Um neurônio que vai de +1 para −1 faz o soldado **pular e sumir** (sobe, encolhe, desaparece, em ~340 ms).
+  - Um neurônio que vai de −1 para +1 faz o soldado **cair pulando** no lugar (entra pequeno do alto, quica, ~380 ms).
+- Na **troca de ordem**, os soldados que continuam em campo **giram no eixo vertical** (achatam até 0), trocam para o terço novo e voltam com um quique, em ~370 ms no total.
+- O ritmo das transições é o próprio ritmo assíncrono da rede. Isso vira uma visualização da dinâmica na apresentação.
+
+**Golpes e notas:**
+- **Golpe:** os soldados atingidos piscam e são arremessados. Poeira e fumaça em espirais de xilogravura no ponto de impacto, e tremor de tela no "Erro".
+- **Notas** (Perfeito, Bom, Erro) aparecem como **carimbos** entalhados que batem no campo e somem.
+
+**Inimigos:**
+- marcham com balanço;
+- o mosqueteiro levanta a arma perto do impacto;
+- a granada solta faíscas;
+- o canhão recua com fumaça.
+
+**Desempenho:** 60 quadros por segundo em PC modesto. Nada de filtros de canvas (blur, sombras). As texturas e hachuras são pré-desenhadas.
+
+Referência de comportamento: `references/tropa-animada.html` (abra no navegador e use os botões). Ela é um **rascunho de direção**: a qualidade final deve superá-la.
+
+## 8. Folhetos pendurados: todas as mensagens de tela
+
+Toda mensagem é um **folheto de cordel preso num barbante**, a mesma peça em todo o jogo:
+- folha de papel com borda irregular;
+- uma xilogravura no alto;
+- título em IM Fell e uma linha de subtítulo.
+
+**Comportamento:**
+- O folheto entra descendo e **balança como pêndulo amortecido** no barbante.
+- Ao sair, sobe ou é puxado para o lado.
+
+**Usos:**
+
+| Mensagem | Tamanho e posição |
+|---|---|
+| EMBOSCADA! (largada) | grande, ocupando o centro |
+| Nome do trecho | pequeno |
+| Evento | pequeno, com a xilogravura do evento |
+| Pausa | grande |
+| Vitória e as duas derrotas | grande |
+
+**Durante a partida**, os folhetos são pequenos, ficam no **terço central do campo**, **nunca cobrem a faixa de cima** (por onde as ameaças entram) e duram até ~2 s.
+
+A **apresentação embutida** (etapa futura) usará o mesmo folheto como slide.
+
+## 9. Cenários por trecho
+
+Os cenários são vistos de cima, com textura de xilogravura (hachuras, riscos de goiva) e rolagem contínua. Entre um trecho e outro há uma faixa de transição; nada muda de repente.
+
+| Trecho | Cenário |
+|---|---|
+| Boqueirão | terra vermelha, capim seco, pedras; as encostas do morro estreitando o campo nas bordas |
+| Campo aberto | **canavial** em fileiras (o açúcar, razão da guerra), trilhas de terra |
+| Mata fechada | **copas entalhadas** sobrepostas cobrindo o alto do campo, troncos e cipós nas bordas |
+| Mangue | lama, poças, **raízes de mangue** em arco, caranguejos que fogem da tropa |
+| Chegada a Recife | casario holandês de frontões, pontes, o mar com navios ao fundo no alto do campo |
+
+**Eventos:**
+- **Sol escaldante:** um **sol de cordel** (raios triangulares) num canto do campo e uma luz quente sobre a cena.
+- **Fumaça de pólvora:** nuvens em espirais de xilogravura.
+- **Mercenários fogem:** alguns vultos holandeses correndo para fora do campo.
+- **Ordem de Schkoppe:** o folheto traz o retrato dele.
+
+## 10. Painéis laterais
+
+- Fundo em papel impresso, com **vinhetas de xilogravura** nas cantoneiras e filetes nas bordas.
+- Títulos em IM Fell.
+- **Os gráficos continuam limpos e legíveis**, porque são a parte técnica da apresentação: linhas nítidas e cores da paleta.
+- **Mapa de calor de W:** urucum para positivo e anil para negativo, sobre papel.
+- **Gráfico de m:** uma cor de destaque por terço (anil, ocre, urucum).
+- **Cartões de ordem:** o retrato do líder, a miniatura da formação e a tecla como um **carimbo**.
+- **Painel do Schkoppe:** o retrato dele pequeno, com as barras em laranja da WIC.
+
+## 11. Processo de trabalho
+
+1. **Catálogo:** crie e mantenha uma página de catálogo (por exemplo `catalogo.html` ou `#catalogo`) que mostre:
+   - todos os sprites em tamanho grande e em **tamanho real de jogo**, sobre o fundo de cada trecho;
+   - os folhetos, a paleta e as fontes.
+2. **Etapas com aprovação.** Ao fim de cada uma, **pare e peça a aprovação do autor**:
+   1. Prova de estilo: só o catálogo (3 terços de costas, 3 inimigos de frente, 4 retratos, 1 folheto, paleta, fontes).
+   2. Tropa e inimigos dentro do jogo, com as animações.
+   3. Cenários dos trechos e efeitos dos eventos.
+   4. Folhetos e telas.
+   5. Painéis laterais.
+   6. Polimento.
+3. **Entrega de cada etapa:**
+   - capturas em 1366×768 e 1920×1080;
+   - uma sequência de quadros das animações;
+   - a lista de verificação abaixo preenchida.
+
+## 12. Lista de verificação (preencha a cada entrega)
+
+- [ ] **Teste de silhueta:** numa captura convertida para tons de cinza, no tamanho real do jogo, os 3 terços e os 3 inimigos são distinguíveis entre si.
+- [ ] As 7 regras de representação foram cumpridas.
+- [ ] Só cores da paleta, e o laranja aparece só no inimigo.
+- [ ] Nenhum texto abaixo de 13 px e nenhum texto saindo do seu bloco.
+- [ ] Nada cobre a faixa de entrada das ameaças durante a partida.
+- [ ] 60 quadros por segundo, sem filtros de canvas, com sprites pré-convertidos.
+- [ ] Suíte de testes e bots passando, com os mesmos números.
+- [ ] Fontes carregadas localmente, sem depender da internet.
+
+## 13. Proibido
+
+- Imagens geradas por IA e pacotes genéricos de sprites.
+- Emoji e ícones de bibliotecas no lugar de desenhos.
+- Gradientes brilhantes, neon, blur e sombras suaves.
+- Cocar das planícies, caricaturas e qualquer traço físico exagerado.
+- Textos rimados.
+- Qualquer mudança na rede, nas regras, nos tempos ou no balanceamento.
+
+## Referências nesta pasta
+
+- `references/personagens-frente.svg`: rascunho de direção dos três terços e do mosqueteiro, de frente, em xilogravura.
+- `references/tropa-animada.html`: rascunho de direção da tropa de costas, das animações e da troca de terço.
+
+São pontos de partida aprovados **na direção**, não na qualidade. O resultado final deve ser mais refinado do que eles.

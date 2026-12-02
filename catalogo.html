@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catálogo de arte · Guararapes · Hopfield</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="assets/fonts/fontes.css">
+<link rel="stylesheet" href="styles/catalogo.css">
+</head>
+<body>
+<!-- Catálogo de arte (skill arte-guararapes, seção 11). Página separada do jogo: o jogo não importa nada daqui.
+     Parâmetros: ?prancha=<id> mostra uma prancha só · ?res=1366|1920|janela · ?t=<ms> congela o relógio
+     · ?troca=0-1@200 (de, para, instante em ms) · ?seed=<n> · ?quadro=1 só a tropa ampliada · ?bench=1 mede o desenho. -->
+<header class="barra">
+  <span class="marca">Guararapes <i>·</i> Hopfield <b>catálogo de arte</b></span>
+  <nav>
+    <a href="#paleta">paleta</a><a href="#fontes">fontes</a><a href="#tercos">terços</a><a href="#inimigos">inimigos</a>
+    <a href="#retratos">retratos</a><a href="#real">tamanho real</a><a href="#tropa">tropa</a><a href="#folheto">folheto</a><a href="#silhueta">silhueta</a>
+  </nav>
+  <label class="res">tamanho real de
+    <select id="res">
+      <option value="janela">esta janela</option>
+      <option value="1366">1366×768</option>
+      <option value="1920">1920×1080</option>
+    </select>
+  </label>
+</header>
+
+<main>
+<section class="prancha" id="paleta">
+  <div class="cab"><span class="num">Prancha I</span><h2>A paleta</h2>
+    <p>Poucas cores fortes, chapadas, sobre o papel. O laranja e o bronze ficam só do lado do inimigo.</p></div>
+  <div class="corpo" id="paleta-grade"></div>
+</section>
+
+<section class="prancha" id="fontes">
+  <div class="cab"><span class="num">Prancha II</span><h2>As fontes</h2>
+    <p>Arquivos locais em <code>assets/fonts/</code>; nada vem da internet.</p></div>
+  <div class="corpo fontes">
+    <div class="amostra-fonte">
+      <div class="rotulo">IM Fell English · regular — títulos, folhetos, trechos, eventos, cartões</div>
+      <div class="fell g">A peleja de Guararapes</div>
+      <div class="fell m">Boqueirão dos Guararapes · Campo aberto · Mata fechada · Mangue · Recife</div>
+      <div class="rotulo">IM Fell English · itálico</div>
+      <div class="fell i m">contada à maneira do cordel, Pernambuco, 1648</div>
+      <div class="rotulo">EB Garamond — textos menores dos painéis</div>
+      <p class="garamond p15">A tropa é a rede: cada soldado é um neurônio e as formações de batalha são as memórias guardadas. As ordens empurram a rede para uma formação; os golpes inimigos são ruído.</p>
+      <p class="garamond p13">13 px, o menor tamanho permitido: energia, sobreposição m, matriz de pesos W, regra de Hebb, atratores e falsas memórias.</p>
+    </div>
+    <div class="amostra-placar">
+      <div class="rotulo">Números de largura fixa, desenhados dígito a dígito no canvas</div>
+      <canvas id="placar"></canvas>
+      <div class="rotulo" id="fontes-ok">verificando as fontes…</div>
+    </div>
+  </div>
+</section>
+
+<section class="prancha" id="tercos">
+  <div class="cab"><span class="num">Prancha III</span><h2>Os terços, de costas</h2>
+    <p>Um terço por formação. O que distingue é a vestimenta, a arma e a cor de destaque, nunca a pele. Abaixo, os quatro tons de cada grupo.</p></div>
+  <div class="corpo trio" id="tercos-grade"></div>
+</section>
+
+<section class="prancha" id="inimigos">
+  <div class="cab"><span class="num">Prancha IV</span><h2>O inimigo, de frente</h2>
+    <p>Padrão europeu da WIC: morrião, colete de couro claro e faixa laranja cruzada no peito.</p></div>
+  <div class="corpo trio" id="inimigos-grade"></div>
+</section>
+
+<section class="prancha" id="retratos">
+  <div class="cab"><span class="num">Prancha V</span><h2>Os retratos</h2>
+    <p>Bustos em xilogravura, mesma moldura e mesmo tratamento. Representações de época, não retratos fiéis.</p></div>
+  <div class="corpo" id="retratos-grade"></div>
+</section>
+
+<section class="prancha" id="real">
+  <div class="cab"><span class="num">Prancha VI</span><h2>Em tamanho real de jogo</h2>
+    <p>Soldado com ~1,15× o passo da grade (16 a 22 px); inimigo com 1,75× o soldado. Sobre o papel e sobre uma amostra do chão de cada trecho.</p></div>
+  <div class="corpo" id="real-grade"></div>
+</section>
+
+<section class="prancha" id="tropa">
+  <div class="cab"><span class="num">Prancha VII</span><h2>A tropa em marcha</h2>
+    <p>Balanço, pulinhos (mais ruído, mais agitação) e a troca de terço. Teclas <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>.</p></div>
+  <div class="corpo tropa">
+    <div class="vista"><div class="rotulo" id="campo-rotulo">campo, em tamanho real</div><canvas id="campo"></canvas></div>
+    <div class="vista"><div class="rotulo">ampliada 2×</div><canvas id="zoom"></canvas></div>
+    <div class="controles">
+      <div class="botoes" id="ordens"></div>
+      <label>ruído da rede <input type="range" id="ruido" min="0" max="1" step="0.05" value="0.4"> <span id="ruido-v">0,40</span></label>
+      <label>chão <select id="chao"></select></label>
+      <div class="rotulo" id="bench">desenho da tropa: medindo…</div>
+      <p class="nota">Aqui os atrasos de cada soldado são sorteados. No jogo, cada transição vai disparar quando a rede atualizar o neurônio daquele soldado.</p>
+    </div>
+  </div>
+</section>
+
+<section class="prancha" id="folheto">
+  <div class="cab"><span class="num">Prancha VIII</span><h2>O folheto pendurado</h2>
+    <p>Toda mensagem de tela é um folheto de cordel preso no barbante: entra descendo e balança como um pêndulo amortecido.</p></div>
+  <div class="corpo folheto">
+    <canvas id="varal"></canvas>
+    <div class="botoes">
+      <button id="f-soltar">soltar de novo</button><button id="f-cima">sair para cima</button><button id="f-lado">puxar para o lado</button>
+    </div>
+  </div>
+</section>
+
+<section class="prancha" id="silhueta">
+  <div class="cab"><span class="num">Prancha IX</span><h2>Teste de silhueta</h2>
+    <p>Os três terços e os três inimigos lado a lado, em tamanho real, em cores e em tons de cinza: cada um tem que ser reconhecível só pelo contorno.</p></div>
+  <div class="corpo" id="silhueta-grade"></div>
+</section>
+</main>
+
+<script type="module" src="src/art/catalogo.js"></script>
+</body>
+</html>

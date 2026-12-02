@@ -1,0 +1,131 @@
+/* Catálogo de arte: papel, tinta e filetes de folheto. Sem gradientes, sem sombras. */
+:root {
+  --tinta: #1E1A16; --papel: #EFE3C8; --sombra: #E6D8B8; --urucum: #B8321F; --ocre: #D9A441;
+  --anil: #2C5A73; --mata: #2F5D3A; --couro: #8B5A2B;
+  --barra: 40px;
+  --fell: 'IM Fell English', Georgia, serif;
+  --garamond: 'EB Garamond', Georgia, serif;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: var(--barra); }
+body { margin: 0; background: var(--papel); color: var(--tinta); font-family: var(--garamond); font-size: 16px; }
+code, kbd { font-family: var(--garamond); font-style: italic; }
+kbd { display: inline-block; border: 1.5px solid var(--tinta); padding: 0 .35em; line-height: 1.2; font-style: normal; font-family: var(--fell); }
+
+.barra {
+  position: fixed; inset: 0 0 auto 0; height: var(--barra); z-index: 5;
+  display: flex; align-items: center; gap: 22px; padding: 0 18px;
+  background: var(--tinta); color: var(--papel); font-family: var(--fell);
+  border-bottom: 3px double var(--papel);
+}
+.barra .marca { font-size: 19px; white-space: nowrap; }
+.barra .marca b { font-weight: 400; font-style: italic; font-size: 15px; margin-left: 8px; opacity: .85; }
+.barra nav { display: flex; gap: 14px; flex: 1; flex-wrap: nowrap; overflow: hidden; }
+.barra a { color: var(--papel); text-decoration: none; font-size: 15px; white-space: nowrap; }
+.barra a:hover { text-decoration: underline; }
+.barra .res { font-size: 14px; font-style: italic; white-space: nowrap; }
+select, button, input[type=range] { font-family: var(--fell); font-size: 15px; color: var(--tinta); }
+select { background: var(--sombra); border: 1.5px solid var(--tinta); padding: 1px 4px; }
+.barra select { margin-left: 6px; }
+button { background: var(--sombra); border: 1.5px solid var(--tinta); padding: 5px 12px; cursor: pointer; }
+button:hover { background: var(--papel); }
+button.on { background: var(--tinta); color: var(--papel); }
+
+main { padding-top: var(--barra); }
+.prancha {
+  min-height: calc(100vh - var(--barra)); padding: 1.6vh 2.4vw 2vh; position: relative;
+  display: flex; flex-direction: column;
+  border-bottom: 4px double var(--tinta);
+}
+.prancha::before {   /* filete de folheto em volta da prancha */
+  content: ''; position: absolute; inset: 8px; border: 1px solid var(--tinta); pointer-events: none;
+}
+.cab { display: grid; grid-template-columns: auto 1fr; column-gap: 16px; align-items: baseline; margin: 4px 10px 1.4vh; }
+.cab .num { font-family: var(--fell); font-style: italic; font-size: 16px; grid-row: 1; }
+.cab h2 { font-family: var(--fell); font-weight: 400; font-size: clamp(26px, 4.2vh, 44px); margin: 0; grid-row: 1; }
+.cab p { grid-column: 1 / 3; margin: 2px 0 0; font-size: 16px; max-width: 72em; }
+.corpo { flex: 1; margin: 0 10px; }
+.rotulo { font-family: var(--fell); font-style: italic; font-size: 14px; margin: 4px 0; }
+.nota { font-size: 14px; font-style: italic; margin: 6px 0 0; max-width: 26em; }
+canvas { display: block; }
+
+/* Prancha I: paleta */
+#paleta-grade { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1.6vh 1.2vw; align-content: start; }
+.amostra .chapa { height: 16vh; border: 2px solid var(--tinta); }
+.amostra .nome { font-family: var(--fell); font-size: 19px; margin-top: 6px; }
+.amostra .hex { font-size: 15px; font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+.amostra .uso { font-size: 14px; font-style: italic; line-height: 1.25; }
+.amostra.inimigo .nome::after { content: ' · inimigo'; font-style: italic; font-size: 14px; }
+.peles { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2vw; margin-top: 1vh; }
+.peles .grupo .tons { display: flex; gap: 4px; margin-top: 4px; }
+.peles .grupo .tons span { flex: 1; height: 5vh; border: 1.5px solid var(--tinta); }
+.peles .grupo .tons + .hexes { display: flex; gap: 4px; font-size: 13px; }
+.peles .grupo .hexes span { flex: 1; text-align: center; }
+
+/* Prancha II: fontes */
+.fontes { display: grid; grid-template-columns: 1.4fr 1fr; gap: 3vw; align-items: start; }
+.fell { font-family: var(--fell); }
+.fell.i { font-style: italic; }
+.fell.g { font-size: clamp(44px, 8vh, 88px); line-height: 1.05; }
+.fell.m { font-size: clamp(20px, 3vh, 30px); margin-bottom: 1.4vh; }
+.garamond.p15 { font-size: 16px; max-width: 40em; line-height: 1.4; }
+.garamond.p13 { font-size: 13px; max-width: 46em; }
+.amostra-fonte .rotulo { border-top: 1px solid var(--tinta); padding-top: 4px; margin-top: 1.2vh; }
+#placar { border: 2px solid var(--tinta); background: var(--sombra); }
+
+/* Pranchas III e IV: trios */
+.trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2vw; }
+.ficha { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.ficha .topo { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.carimbo {
+  font-family: var(--fell); font-size: 26px; line-height: 1; width: 40px; height: 40px;
+  display: grid; place-items: center; border: 2.5px solid var(--urucum); color: var(--urucum);
+  transform: rotate(-5deg); outline: 1px solid var(--urucum); outline-offset: 2px;
+}
+.ficha h3 { font-family: var(--fell); font-weight: 400; font-size: clamp(20px, 2.9vh, 30px); margin: 0; }
+.ficha .sub { font-style: italic; font-size: 15px; }
+.ficha .faixa { width: 46px; height: 8px; border: 1.5px solid var(--tinta); margin: 4px auto; }
+.ficha .tons { display: flex; gap: 1vw; align-items: flex-end; justify-content: center; margin-top: 1vh; }
+.ficha .tons figure { margin: 0; }
+.ficha .tons figcaption { font-size: 13px; }
+.ficha .sil { font-size: 14px; font-style: italic; max-width: 26em; margin-top: 6px; line-height: 1.3; }
+
+/* Prancha V: retratos */
+#retratos-grade { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2vw; }
+.retrato { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.retrato .reais { display: flex; gap: 10px; align-items: flex-end; margin-top: 1vh; text-align: left; }
+.retrato h3 { font-family: var(--fell); font-weight: 400; font-size: clamp(18px, 2.6vh, 26px); margin: 6px 0 0; }
+
+/* Prancha VI: tamanho real */
+#real-grade { display: grid; grid-template-columns: auto auto; gap: 2vw; justify-content: start; }
+.coluna-real h3 { font-family: var(--fell); font-weight: 400; font-size: 22px; margin: 0 0 4px; }
+.linha-real { display: grid; grid-template-columns: 7.6em auto; align-items: center; gap: 8px; margin-bottom: 6px; }
+.linha-real .rotulo { margin: 0; text-align: right; }
+.linha-real canvas { border: 1.5px solid var(--tinta); }
+
+/* Prancha VII: tropa */
+.tropa { display: flex; gap: 2vw; align-items: flex-start; }
+.tropa canvas { border: 2px solid var(--tinta); }
+.controles { display: flex; flex-direction: column; gap: 12px; padding-top: 22px; }
+.controles label { font-family: var(--fell); font-size: 16px; }
+.botoes { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Prancha VIII: folheto */
+.folheto { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+#varal { border: 2px solid var(--tinta); background: var(--sombra); }
+
+/* Prancha IX: silhueta */
+.par-silhueta { display: grid; grid-template-columns: 7.6em auto auto; gap: 8px 2vw; align-items: center; justify-content: start; margin-bottom: 1.4vh; }
+.par-silhueta canvas { border: 1.5px solid var(--tinta); }
+
+/* Uma prancha só (capturas) e o modo quadro (sequência da troca) */
+body.so-uma .prancha { display: none; }
+body.so-uma .prancha.alvo { display: flex; }
+body.quadro { background: var(--papel); }
+body.quadro .barra, body.quadro .prancha { display: none; }
+body.quadro #quadro { display: block; }
+#quadro { display: none; position: fixed; inset: 0; }
+#quadro .tempo { position: absolute; left: 8px; top: 4px; font-family: var(--fell); font-size: 15px; }
+
+.par-silhueta .amp canvas { image-rendering: pixelated; }
+.par-silhueta .amp { grid-column: 2 / 4; }

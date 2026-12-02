@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -4 48 68" width="240" height="340">
+<!-- Granadeiro da WIC, de frente (vencido pela espingarda, tecla A).
+     Morrião, colete de couro claro, faixa laranja, bolsa de granadas a tiracolo,
+     granada com pavio aceso erguida. -->
+<style>:root{--pele:#E2B89A}.pele{fill:var(--pele)}.pele-t{stroke:var(--pele)}</style>
+<g stroke-linecap="round" stroke-linejoin="round">
+  <!-- calções e botas -->
+  <path d="M20.4 41L20.2 48M27.6 41L27.8 48" stroke="#1E1A16" stroke-width="7"/>
+  <path d="M20.4 41L20.2 48M27.6 41L27.8 48" stroke="#5E4A36" stroke-width="4.8"/>
+  <path d="M20.2 48.6L19.8 60.4M27.8 48.6L28.2 60.4" stroke="#1E1A16" stroke-width="6.2"/>
+  <path d="M16.8 48.2L23.4 48.2L23 51L17.2 51ZM24.6 48.2L31.2 48.2L30.8 51L25 51Z" fill="#C9A46A" stroke="#1E1A16" stroke-width="1"/>
+  <path d="M15.8 61.6h7.2M24.8 61.6h7.4" stroke="#1E1A16" stroke-width="2.6"/>
+  <path d="M19.2 53.4l.2 4.6M28.6 53.4l-.2 4.6" stroke="#E6D8B8" stroke-width=".45"/>
+  <!-- colete de couro claro -->
+  <path d="M14.6 23.6Q24 20.4 33.4 23.6L31.8 42.2L16.2 42.2Z" fill="#C9A46A" stroke="#1E1A16" stroke-width="1.8"/>
+  <path d="M15.8 40L32.2 40L32.6 44.2L15.4 44.2Z" fill="#C9A46A" stroke="#1E1A16" stroke-width="1.2"/>
+  <path d="M19.4 40.4v3.6M24 40.4v3.8M28.6 40.4v3.6" stroke="#1E1A16" stroke-width=".8"/>
+  <path d="M24 22.4L24 40" stroke="#1E1A16" stroke-width=".8"/>
+  <path d="M17.6 26.4l.4 6M30.4 26.4l-.4 6M18.4 35.4l.2 3M29.6 35.4l-.2 3" stroke="#1E1A16" stroke-width=".65"/>
+  <path d="M26.6 23.4l5.6 -1M27 26l5 -.9M27.2 28.6l4.6 -.8M27.4 31.2l4.2 -.8" stroke="#1E1A16" stroke-width=".45"/>
+  <!-- faixa laranja cruzada no peito -->
+  <path d="M16.2 24.6L31.2 39.2" stroke="#1E1A16" stroke-width="5.4"/>
+  <path d="M16.2 24.6L31.2 39.2" stroke="#E07A1F" stroke-width="3.4"/>
+  <path d="M30.4 38.6L33.8 45.6L31 45.4L29 39.6Z" fill="#E07A1F" stroke="#1E1A16" stroke-width=".9"/>
+  <!-- correia da bolsa (do ombro esquerdo ao quadril direito) e a bolsa de granadas -->
+  <path d="M31.6 24.4L13.4 41.6" stroke="#1E1A16" stroke-width="2.4"/>
+  <path d="M31.6 24.4L13.4 41.6" stroke="#8B5A2B" stroke-width="1"/>
+  <circle cx="11.6" cy="40.6" r="2" fill="#1E1A16"/><circle cx="15" cy="40" r="2" fill="#1E1A16"/>
+  <path d="M9 41.4L18 41.4L17.4 49.2Q13.4 51 9.6 49.2Z" fill="#8B5A2B" stroke="#1E1A16" stroke-width="1.2"/>
+  <path d="M8.8 41.2L18.2 41.2L17.6 44.6Q13.4 46.4 9.4 44.6Z" fill="#8B5A2B" stroke="#1E1A16" stroke-width="1"/>
+  <circle cx="13.5" cy="44.4" r=".8" fill="#D9A441" stroke="#1E1A16" stroke-width=".4"/>
+  <path d="M11 47l.2 1.6M13.4 47.4v1.6M15.8 47l-.2 1.6" stroke="#1E1A16" stroke-width=".5"/>
+  <!-- braço esquerdo (direita da tela), baixo -->
+  <path d="M32 25.4L34 33.4L33.2 37" stroke="#1E1A16" stroke-width="5.2" fill="none"/>
+  <path d="M32 25.4L34 33.4L33.2 37" stroke="#C9A46A" stroke-width="3.3" fill="none"/>
+  <circle class="pele" cx="33" cy="37.8" r="2" stroke="#1E1A16" stroke-width=".8"/>
+  <!-- braço direito (esquerda da tela) erguido com a granada -->
+  <path d="M15.8 25.4L10.8 17.6L10.2 9.8" stroke="#1E1A16" stroke-width="5.2" fill="none"/>
+  <path d="M15.8 25.4L10.8 17.6L10.2 9.8" stroke="#C9A46A" stroke-width="3.3" fill="none"/>
+  <circle cx="10" cy="4.4" r="3.6" fill="#1E1A16"/>
+  <path d="M8.2 3Q8.8 2 9.8 1.8" stroke="#A3A39C" stroke-width=".7" fill="none"/>
+  <path d="M11.4 1.2Q12.2 -0.8 13.8 -1.2" stroke="#1E1A16" stroke-width=".7" fill="none"/>
+  <!-- faíscas do pavio aceso -->
+  <g stroke-width=".7">
+    <path d="M14.2 -1.4l1.6 -1.8M14.6 -0.8l2.2 .2M13.8 -1.8l.2 -2.2" stroke="#D9A441"/>
+    <path d="M15 -2.6l1 -.6M15.4 -0.2l1 .9M13.2 -2.4l-.6 -1" stroke="#B8321F"/>
+  </g>
+  <circle class="pele" cx="10.2" cy="8.6" r="2" stroke="#1E1A16" stroke-width=".8"/>
+  <!-- pescoço e rosto -->
+  <path class="pele" d="M21.6 18.6L26.4 18.6L26.8 23.2L21.2 23.2Z" stroke="#1E1A16" stroke-width=".9"/>
+  <circle class="pele" cx="24" cy="15.8" r="5.2" stroke="#1E1A16" stroke-width="1.2"/>
+  <circle cx="22.1" cy="16" r=".6" fill="#1E1A16"/><circle cx="25.9" cy="16" r=".6" fill="#1E1A16"/>
+  <path d="M24 16.6l-.4 1.8h.8M22.8 19.4Q24 20 25.2 19.4" stroke="#1E1A16" stroke-width=".55" fill="none"/>
+  <!-- morrião sem crista, com ponteira -->
+  <path d="M12.8 13.4Q24 17.4 35.2 13.4Q31.8 12.4 30.8 11Q29.6 4.4 24 4.2Q18.4 4.4 17.2 11Q16.2 12.4 12.8 13.4Z" fill="#A3A39C" stroke="#1E1A16" stroke-width="1.3"/>
+  <circle cx="24" cy="3.6" r="1.1" fill="#A3A39C" stroke="#1E1A16" stroke-width=".8"/>
+  <path d="M18.8 9.8Q24 7.8 29.2 9.8M26.6 5.6l1.6 3.4M28.4 6.8l1 2.4" stroke="#1E1A16" stroke-width=".6" fill="none"/>
+  <path d="M14.8 13.8Q24 16.6 33.2 13.8M20.4 6.8Q21.6 5.6 23 5.4" stroke="#E6D8B8" stroke-width=".5" fill="none"/>
+</g>
+</svg>

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 140" width="240" height="280">
+<!-- Retrato de Antônio Filipe Camarão, busto em xilogravura. Representação de época, não retrato fiel. -->
+<style>:root{--pele:#8A5A3C}.pele{fill:var(--pele)}.pele-t{stroke:var(--pele)}</style>
+<g stroke-linejoin="round">
+<defs><pattern id="h" width="6" height="3.4" patternUnits="userSpaceOnUse"><path d="M0 1.7h6" stroke="#1E1A16" stroke-width=".6"/></pattern></defs>
+<rect x="7" y="7" width="106" height="126" fill="#E6D8B8"/>
+<rect x="7" y="7" width="106" height="126" fill="url(#h)"/>
+<ellipse cx="60" cy="70" rx="44" ry="56" fill="#E6D8B8"/>
+<ellipse cx="60" cy="70" rx="44" ry="56" fill="none" stroke="#1E1A16" stroke-width=".8" stroke-dasharray="1.6 2.4"/>
+<path d="M26 38Q8 86 22 136" stroke="#1E1A16" stroke-width="4.4" fill="none" stroke-linecap="round"/>
+<path d="M26 38Q8 86 22 136" stroke="#8B5A2B" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M26 38L22 136" stroke="#1E1A16" stroke-width=".8"/>
+<path class="pele" d="M52.6 83L67.4 83L68.8 101L51.2 101Z" stroke="#1E1A16" stroke-width="2"/>
+<path d="M54 88l3.2 1.8M54 92l3.2 1.8M54 96l3.2 1.8" stroke="#1E1A16" stroke-width=".8"/>
+<path class="pele" d="M10 136Q12 106 38 98L52 93Q60 98 68 93L82 98Q108 106 110 136Z" stroke="#1E1A16" stroke-width="2.2"/>
+<g stroke="#1E1A16" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M44 112L50 107L56 112L62 107L68 112L74 107L78 110" stroke-width="1.5"/>
+<path d="M46 119Q60 115 76 119" stroke-width="1.3"/>
+<path d="M24 110l1.6 12M29 106l1.6 14M91 106l-1.6 14M96 110l-1.6 12" stroke-width="1.3"/>
+<path d="M52 125l3 3l3 -3M62 125l3 3l3 -3" stroke-width="1.2"/>
+</g>
+<g fill="#1E1A16"><circle cx="36" cy="114" r="1.1"/><circle cx="38" cy="120" r="1.1"/><circle cx="84" cy="114" r="1.1"/><circle cx="82" cy="120" r="1.1"/><circle cx="60" cy="131" r="1.1"/></g>
+<ellipse class="pele" cx="43.4" cy="64" rx="3.6" ry="6.2" stroke="#1E1A16" stroke-width="1.6"/>
+<ellipse class="pele" cx="76.6" cy="64" rx="3.6" ry="6.2" stroke="#1E1A16" stroke-width="1.6"/>
+<path class="pele" d="M43 58Q43 38 60 38Q77 38 77 58Q77 76 69 84.6Q64.4 89 60 89Q55.6 89 51 84.6Q43 76 43 58Z" stroke="#1E1A16" stroke-width="2.2"/>
+<path d="M48.4 56.4Q52.4 54 56.4 55.8M63.6 55.8Q67.6 54 71.6 56.4" stroke="#1E1A16" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<path d="M48.8 61Q52.4 58.4 56 61Q52.4 63 48.8 61ZM64 61Q67.6 58.4 71.2 61Q67.6 63 64 61Z" fill="#EFE3C8" stroke="#1E1A16" stroke-width="1.1"/>
+<circle cx="52.5" cy="60.9" r="1.4" fill="#1E1A16"/><circle cx="67.5" cy="60.9" r="1.4" fill="#1E1A16"/>
+<path d="M59.6 61L58 71Q60 73 62.6 71.4" stroke="#1E1A16" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+<path d="M54.6 78.6Q60 80.8 65.4 78.6" stroke="#1E1A16" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+<path d="M57.4 82.4Q60 83.4 62.6 82.4" stroke="#1E1A16" stroke-width="1" fill="none" stroke-linecap="round"/>
+<path d="M61.2 62.6L61.7 67.4" stroke="#EFE3C8" stroke-width=".9" fill="none" stroke-linecap="round"/>
+<path d="M41.6 66Q38.6 34 60 33Q81.4 34 78.4 66L76.4 66Q76.6 55 73.6 51.4L46.4 51.4Q43.4 55 43.6 66Z" fill="#1E1A16"/>
+<path d="M50 49l.4 -5M56 49v-6M62 49v-6M68 49l-.4 -5" stroke="#EFE3C8" stroke-width=".8" stroke-linecap="round"/>
+<path d="M48 45.0Q42.2 38.0 44.88 32.0Q49.0 38.0 48 45.0Z" fill="#B8321F" stroke="#1E1A16" stroke-width=".8"/><path d="M48 43.0L45.12 34.0" stroke="#1E1A16" stroke-width=".5"/><path d="M54 43.8Q49.4 36.8 52.44 30.799999999999997Q56.199999999999996 36.8 54 43.8Z" fill="#D9A441" stroke="#1E1A16" stroke-width=".8"/><path d="M54 41.8L52.56 32.8" stroke="#1E1A16" stroke-width=".5"/><path d="M60 42.6Q56.6 35.6 60.0 29.6Q63.4 35.6 60 42.6Z" fill="#B8321F" stroke="#1E1A16" stroke-width=".8"/><path d="M60 40.6L60.0 31.6" stroke="#1E1A16" stroke-width=".5"/><path d="M66 43.8Q63.800000000000004 36.8 67.56 30.799999999999997Q70.60000000000001 36.8 66 43.8Z" fill="#D9A441" stroke="#1E1A16" stroke-width=".8"/><path d="M66 41.8L67.44 32.8" stroke="#1E1A16" stroke-width=".5"/><path d="M72 45.0Q71.0 38.0 75.12 32.0Q77.80000000000001 38.0 72 45.0Z" fill="#B8321F" stroke="#1E1A16" stroke-width=".8"/><path d="M72 43.0L74.88 34.0" stroke="#1E1A16" stroke-width=".5"/>
+<path d="M42 44.6Q60 37.6 78 44.6L78 49.6Q60 42.6 42 49.6Z" fill="#B8321F" stroke="#1E1A16" stroke-width="1.2"/>
+<path d="M48 45.4l.6 2M54 43.8l.4 2M60 43.2v2M66 43.8l-.4 2M72 45.4l-.6 2" stroke="#1E1A16" stroke-width=".8"/>
+
+<path d="M0 0H120V140H0ZM7 7V133H113V7Z" fill="#1E1A16" fill-rule="evenodd"/>
+<rect x="3.6" y="3.6" width="112.8" height="132.8" fill="none" stroke="#EFE3C8" stroke-width="1" stroke-dasharray="2.6 2.4"/>
+<rect x="7" y="7" width="106" height="126" fill="none" stroke="#1E1A16" stroke-width="1.2"/><path d="M4 1L7 4L4 7L1 4Z" fill="#EFE3C8"/><path d="M116 1L119 4L116 7L113 4Z" fill="#EFE3C8"/><path d="M4 133L7 136L4 139L1 136Z" fill="#EFE3C8"/><path d="M116 133L119 136L116 139L113 136Z" fill="#EFE3C8"/>
+</g>
+</svg>

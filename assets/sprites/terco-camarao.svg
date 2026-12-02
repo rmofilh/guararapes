@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -6 40 58" width="200" height="290">
+<!-- Terço de Camarão, guerreiros potiguaras, de costas (tecla D · ordem dispersa).
+     Cabelo em cuia, pequeno diadema de penas urucum e ocre (nada de cocar das planícies),
+     pintura de jenipapo nas costas, tanga, arco erguido na mão esquerda (à esquerda da tela). -->
+<style>:root{--pele:#8A5A3C}.pele{fill:var(--pele)}.pele-t{stroke:var(--pele)}</style>
+<g stroke-linecap="round" stroke-linejoin="round">
+  <!-- pernas -->
+  <path d="M16.6 34L16 48.8M23.4 34L24 48.8" stroke="#1E1A16" stroke-width="5.4"/>
+  <path d="M16.6 34L16 48.8M23.4 34L24 48.8" class="pele-t" stroke-width="3.4"/>
+  <path d="M15.2 43.2h1.8M23 43.2h1.8" stroke="#1E1A16" stroke-width="1"/>
+  <ellipse class="pele" cx="15.4" cy="50" rx="2.2" ry="1.1" stroke="#1E1A16" stroke-width=".8"/>
+  <ellipse class="pele" cx="24.6" cy="50" rx="2.2" ry="1.1" stroke="#1E1A16" stroke-width=".8"/>
+  <!-- tronco nu -->
+  <path class="pele" d="M12 17.6Q20 14.4 28 17.6L26.4 35L13.6 35Z" stroke="#1E1A16" stroke-width="1.7"/>
+  <!-- pintura de jenipapo: linhas e zigue-zague -->
+  <g stroke="#1E1A16" fill="none">
+    <path d="M15.2 20.6L24.8 20.6M14.9 22.6L25.1 22.6" stroke-width=".8"/>
+    <path d="M14.6 26.2L16.4 24.6L18.2 26.2L20 24.6L21.8 26.2L23.6 24.6L25.4 26.2" stroke-width=".85"/>
+    <path d="M15.2 28.6L24.8 28.6" stroke-width=".8"/>
+    <path d="M20 29.6v2.4" stroke-width=".8"/>
+  </g>
+  <!-- tanga e cordão de urucum -->
+  <path d="M13.4 32.4L26.6 32.4L26.2 35.4L22.8 39.8L20 37.2L17.2 39.8L13.8 35.4Z" fill="#8B5A2B" stroke="#1E1A16" stroke-width="1.1"/>
+  <path d="M17.4 34.6l-.2 3M20 34.4v2M22.6 34.6l.2 3" stroke="#1E1A16" stroke-width=".55"/>
+  <path d="M13.2 32.4L26.8 32.4" stroke="#1E1A16" stroke-width="2.1"/>
+  <path d="M13.4 32.4L26.6 32.4" stroke="#B8321F" stroke-width="1.1"/>
+  <!-- braço direito, baixo, com duas flechas -->
+  <path d="M28.6 34.6L31.6 21.4M29.6 34.8L32.8 22" stroke="#1E1A16" stroke-width=".8"/>
+  <path d="M31.2 21.8l.6 -2.4l.8 2.2zM32.4 22.4l.8 -2.2l.6 2.4z" fill="#D9A441" stroke="#1E1A16" stroke-width=".45"/>
+  <path d="M27.4 18.6L29.6 27.2" stroke="#1E1A16" stroke-width="4.8"/>
+  <path d="M27.4 18.6L29.6 27.2" class="pele-t" stroke-width="3"/>
+  <circle class="pele" cx="29.9" cy="28.4" r="1.9" stroke="#1E1A16" stroke-width=".8"/>
+  <!-- arco erguido na mão esquerda -->
+  <path d="M6.4 -4.8Q0.8 9 6.8 22.6" stroke="#1E1A16" stroke-width="2.5" fill="none"/>
+  <path d="M6.4 -4.8Q0.8 9 6.8 22.6" stroke="#8B5A2B" stroke-width="1.1" fill="none"/>
+  <path d="M6.4 -4.8L6.8 22.6" stroke="#1E1A16" stroke-width=".5"/>
+  <path d="M12.6 18.6L9 14.2L7.6 9.4" stroke="#1E1A16" stroke-width="4.8" fill="none"/>
+  <path d="M12.6 18.6L9 14.2L7.6 9.4" class="pele-t" stroke-width="3" fill="none"/>
+  <circle class="pele" cx="7.2" cy="8.6" r="1.9" stroke="#1E1A16" stroke-width=".8"/>
+  <!-- pescoço e cabeça -->
+  <path class="pele" d="M17.8 13L22.2 13L22.6 17L17.4 17Z" stroke="#1E1A16" stroke-width="1"/>
+  <circle class="pele" cx="20" cy="10.6" r="4.7" stroke="#1E1A16" stroke-width="1.1"/>
+  <!-- cabelo em cuia, cortado reto na nuca -->
+  <path d="M15.1 12.8Q14.6 5.4 20 5.2Q25.4 5.4 24.9 12.8Z" fill="#1E1A16"/>
+  <path d="M16.6 10.4l.2 1.8M18.4 10.8v1.6M20.2 10.8v1.6M22 10.8l-.1 1.6M23.6 10.4l-.2 1.8" stroke="#E6D8B8" stroke-width=".35"/>
+  <!-- pequeno diadema de penas -->
+  <path d="M15.2 8.6Q20 6.4 24.8 8.6L24.8 9.9Q20 7.8 15.2 9.9Z" fill="#B8321F" stroke="#1E1A16" stroke-width=".55"/>
+  <g stroke="#1E1A16" stroke-width=".5">
+    <path d="M16.2 8.4L15.2 4.6L17.6 7.8Z" fill="#B8321F"/>
+    <path d="M18.2 7.6L17.8 3.4L19.6 7.4Z" fill="#D9A441"/>
+    <path d="M20 7.4L20 2.8L21.2 7.4Z" fill="#B8321F" transform="translate(-.6 0)"/>
+    <path d="M21.8 7.6L22.2 3.4L20.4 7.4Z" fill="#D9A441" transform="translate(.6 0)"/>
+    <path d="M23.8 8.4L24.8 4.6L22.4 7.8Z" fill="#B8321F"/>
+  </g>
+</g>
+</svg>

@@ -51,6 +51,12 @@ Capturas de tela: com o servidor no ar, `index.html#shot=<cena>&seed=<n>` monta 
 `&fs=1` mostra o botão no estado de tela cheia). O tamanho da captura é o da janela do navegador.
 As de referência estão em `docs/capturas/`.
 
+## Catálogo de arte
+
+A estética segue a skill do projeto em `.claude/skills/arte-guararapes/` (cordel e xilogravura). Com o servidor no ar, o catálogo fica em <http://localhost:8080/catalogo.html>. Ele mostra a paleta, as fontes, os terços, os inimigos, os retratos, o tamanho real sobre cada chão, a tropa animada (teclas `A` `S` `D`), o folheto pendurado e o teste de silhueta.
+
+Os sprites são SVGs em `assets/sprites/`, convertidos uma vez em canvas por `src/art/sprites.js`. As fontes ficam em `assets/fonts/`. Para gerar as capturas de novo: `node tools/capturas-catalogo.mjs http://localhost:8080` (saída em `docs/capturas/estetica-1/`). A lista de verificação e as dúvidas estão em `docs/estetica/etapa-1.md`. O jogo ainda não usa nada disso.
+
 ## Estrutura
 
 ```

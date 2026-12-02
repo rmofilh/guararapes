@@ -1,0 +1,5 @@
+{
+  "bench": "desenho da tropa: 0,58 ms por quadro (média de 600 quadros com trocas de terço e ruído máximo; orçamento de 16,7 ms para 60 quadros/s). Sem filtros de canvas; sprites pré-convertidos.",
+  "fontes": "carregadas do disco: IM Fell English (sim) · IM Fell English itálico (sim) · EB Garamond (sim) · EB Garamond itálico (sim)",
+  "externos": []
+}

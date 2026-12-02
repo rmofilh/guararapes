@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 110" width="400" height="220">
+<!-- Xilogravura do folheto "EMBOSCADA!": os morros dos Guararapes, o boqueirão com a estrada,
+     e a nossa tropa escondida no mato (aba larga, chapéu de copa, diadema, espingarda, facão, arco). -->
+<defs>
+  <pattern id="ceu" width="8" height="4" patternUnits="userSpaceOnUse"><path d="M0 2h8" stroke="#1E1A16" stroke-width=".8"/></pattern>
+  <clipPath id="q"><rect x="5" y="5" width="190" height="100"/></clipPath>
+</defs>
+<rect width="200" height="110" fill="#EFE3C8"/>
+<g clip-path="url(#q)" stroke-linejoin="round" stroke-linecap="round">
+  <!-- céu em hachura -->
+  <rect x="5" y="5" width="190" height="60" fill="url(#ceu)"/>
+  <!-- morros -->
+  <path d="M-4 74Q22 50 58 26Q80 42 106 66L-4 80Z" fill="#2F5D3A" stroke="#1E1A16" stroke-width="2.4"/>
+  <path d="M94 66Q122 40 152 22Q178 36 206 58L206 80L94 80Z" fill="#2F5D3A" stroke="#1E1A16" stroke-width="2.4"/>
+  <path d="M30 56l8 -6M40 50l8 -7M24 64l9 -6M64 38l8 6M70 46l9 7M126 44l8 -7M136 38l8 -6M120 54l9 -7M160 32l8 6M168 40l9 6M174 50l9 6" stroke="#EFE3C8" stroke-width="1.1"/>
+  <!-- chão da frente -->
+  <path d="M5 78Q40 72 76 80L76 110L5 110Z M124 80Q160 72 195 78L195 110L124 110Z" fill="#E6D8B8" stroke="#1E1A16" stroke-width="2"/>
+  <!-- o boqueirão: estrada de terra vermelha que serpenteia entre os morros -->
+  <path d="M97 66L104 66Q108 74 102 82Q96 92 112 110L80 110Q74 94 88 82Q96 74 97 66Z" fill="#A4532F" stroke="#1E1A16" stroke-width="2"/>
+  <path d="M100 70l1 2M96 80l2 3M92 90l3 3M100 96l3 4M90 102l3 4" stroke="#1E1A16" stroke-width="1"/>
+  <!-- tropa escondida, à esquerda: espingarda, aba larga, facão -->
+  <path d="M24 84L30 40" stroke="#1E1A16" stroke-width="3"/>
+  <ellipse cx="34" cy="78" rx="13" ry="3.4" fill="#1E1A16"/>
+  <path d="M28 78Q28 70 34 69Q40 70 40 78Z" fill="#1E1A16"/>
+  <path d="M58 84L64 58" stroke="#1E1A16" stroke-width="2.4"/>
+  <path d="M63.4 60L68 46Q70 43 70.6 46.4L66.4 61Z" fill="#A3A39C" stroke="#1E1A16" stroke-width="1.4"/>
+  <ellipse cx="52" cy="81" rx="9" ry="2.6" fill="#1E1A16"/>
+  <path d="M47 81Q46.4 70 52 69.4Q57.6 70 57 81Z" fill="#1E1A16"/>
+  <path d="M47.2 76h9.6" stroke="#D9A441" stroke-width="2"/>
+  <!-- tropa escondida, à direita: arco e diadema -->
+  <path d="M152 46Q140 66 150 92" stroke="#1E1A16" stroke-width="3" fill="none"/>
+  <path d="M152 46Q140 66 150 92" stroke="#8B5A2B" stroke-width="1.3" fill="none"/>
+  <path d="M152 46L150 92" stroke="#1E1A16" stroke-width=".7"/>
+  <path d="M162 82Q161 72 168 71.6Q175 72 174 82Z" fill="#1E1A16"/>
+  <path d="M162 75.6Q168 72.6 174 75.6L174 78Q168 75 162 78Z" fill="#B8321F" stroke="#1E1A16" stroke-width=".8"/>
+  <path d="M164 75l-1.4 -5.4l3 4.6ZM168 74l0 -6l1.6 6ZM172 75l1.4 -5.4l-3 4.6Z" fill="#D9A441" stroke="#1E1A16" stroke-width=".8"/>
+  <path d="M182 84L178 52" stroke="#1E1A16" stroke-width="3"/>
+  <ellipse cx="186" cy="81" rx="11" ry="3" fill="#1E1A16"/>
+  <path d="M181 81Q181 71 186 70Q191 71 191 81Z" fill="#1E1A16"/>
+  <!-- o mato que esconde a tropa -->
+  <g fill="#2F5D3A" stroke="#1E1A16" stroke-width="2">
+    <path d="M5 110L5 92Q10 82 18 88Q22 78 32 85Q38 78 46 86Q52 80 60 87Q66 81 74 89Q80 88 82 96L82 110Z"/>
+    <path d="M118 110L118 96Q122 86 130 90Q136 80 146 87Q152 80 160 88Q168 80 176 88Q184 82 190 90Q195 90 195 96L195 110Z"/>
+  </g>
+  <path d="M14 96l4 -4M26 94l4 -5M40 95l4 -5M54 96l4 -5M68 97l4 -4M12 104l5 -4M30 103l5 -4M48 104l5 -4M64 105l5 -4M128 98l4 -4M142 95l4 -5M156 96l4 -5M170 95l4 -5M184 98l4 -4M132 105l5 -4M150 104l5 -4M168 104l5 -4M184 106l5 -4" stroke="#EFE3C8" stroke-width="1.2"/>
+</g>
+<rect x="5" y="5" width="190" height="100" fill="none" stroke="#1E1A16" stroke-width="3"/>
+<rect x="1.5" y="1.5" width="197" height="107" fill="none" stroke="#1E1A16" stroke-width="1"/>
+</svg>
