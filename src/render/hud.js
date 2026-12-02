@@ -9,7 +9,7 @@ import { DUR, GRADE } from '../config.js';
 import { K, f, fmt } from './theme.js';
 import { frame, text, bar, miniPattern, setBlock } from './primitives.js';
 import { fx } from './effects.js';
-import { N, NAMES, LEADERS } from '../net/formations.js';
+import { N, NAMES, FORMATIONS, LEADERS } from '../net/formations.js';
 
 export const M_COLORS = [K.redDark, K.red, K.redLight];   // uma cor por formação
 
@@ -70,7 +70,7 @@ function drawOrders(b, k, game, ms) {
     miniPattern(i, cx + 44 * k, y + 10 * k, 5.4 * k);
     const L = LEADERS[i], tx = cx + 110 * k;
     text(L.weapon, tx, y + 24 * k, f(18 * k, 400), K.ink);
-    text(L.leader, tx, y + 39 * k, f(12 * k, 400, true), K.soft);
+    text(`${L.leader} · ${L.formation}`, tx, y + 39 * k, f(12 * k, 400, true), K.soft);
     text(`vence ${L.enemy}`, tx, y + 53 * k, f(12 * k, 700), K.blue);
     bar(tx, y + 59 * k, cw - 110 * k - 62 * k, 6 * k, (ms[i] + 1) / 2, active ? K.red : K.soft);
     text('m ' + fmt(ms[i]), cx + cw - 10 * k, y + 66 * k, f(11.5 * k, 400), K.soft, 'right');
@@ -154,7 +154,7 @@ function drawReadiness(b, k, game, net, ms) {
   const mT = ms[game.target], ready = Math.max(0, mT);
   const off = Math.round((1 - mT) / 2 * N);
   setBlock(labelBlock);
-  text(`Prontidão · ${NAMES[game.target].toLowerCase()}`, x, b.y + 19 * k, f(12 * k, 700), K.soft);
+  text(`Prontidão · ${FORMATIONS[game.target]}`, x, b.y + 19 * k, f(12 * k, 700), K.soft);
   setBlock(b);
   text(`${Math.round(ready * 100)}%`, pctX, b.y + 19 * k, f(15 * k, 400), K.ink, 'right');
   bar(x, b.y + 27 * k, w, 11 * k, ready, ready >= 0.9 ? K.green : K.gold);

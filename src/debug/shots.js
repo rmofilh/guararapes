@@ -52,6 +52,18 @@ export function runShot(hash, game, h) {
       (!seg.hidden || game.state.threats.some(t => game.state.t >= t.visibleFrom)));
     return;
   }
+  // Tropa assentada numa formação (k) ou no meio de uma troca: campo limpo para ver a tropa.
+  const formation = /^formacao([0-2])$/.exec(scene);
+  if (formation || scene === 'troca') {
+    run(game, h, perfect, () => game.state.t >= 30);
+    const s = game.state;
+    s.pending = null; s.threats = [];
+    const k = formation ? +formation[1] : 0;
+    game.giveOrder(k);
+    run(game, h, null, () => s.t >= 31.6);                     // ordem aplicada e rede assentada
+    if (scene === 'troca') { s.cool = 0; game.giveOrder(1); run(game, h, null, () => s.t >= 31.78); }
+    return;
+  }
   if (scene === 'pausa') { run(game, h, perfect, () => game.state.t >= 32); game.setPaused(true); return; }
   if (scene === 'falsa' || scene === 'memoria') {
     for (let sd = seed; sd < seed + 400; sd++) {

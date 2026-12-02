@@ -5,7 +5,7 @@ import { PATTERNS, N } from '../src/net/formations.js';
 import { LOSS } from '../src/game/battle.js';
 import { quietGame, playingGame, perfectBot, neg, DT } from './helpers.js';
 
-// Estado misto sign(p0 + p1 + p2): atrator espúrio clássico (m = 0,5 com cada formação).
+// Estado misto sign(p0 + p1 + p2): atrator espúrio clássico (m ≈ 0,5 com cada formação).
 const MIX = Int8Array.from({ length: N }, (_, i) => Math.sign(PATTERNS[0][i] + PATTERNS[1][i] + PATTERNS[2][i]));
 
 const run = (g, secs) => { for (let t = 0; t < secs && g.state.mode === 'play'; t += DT) g.update(DT); };

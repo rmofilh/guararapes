@@ -10,12 +10,12 @@ export const UPDATES_PER_S = 260;  // neurônios atualizados por segundo (modo a
 
 // Nota do impacto pela sobreposição m com a formação pedida.
 export const GRADE = { perfeito: 0.9, bom: 0.55 };
-export const DMG = { bom: 8, erro: 48 };  // neurônios invertidos por golpe
+export const DMG = { bom: 8, erro: 38 };  // neurônios invertidos por golpe
 
 // Desgaste: cada erro soma ruído simétrico aos pesos (desvio `erro`; a memória "embaralha").
 // Cada acerto perfeito ensaia as formações de novo e o ruído é multiplicado por `heal`.
 // Quando o ruído RMS chega a `zero`, a integridade da memória vale 0 e a tropa esquece.
-export const WEAR = { erro: 0.024, bom: 0.006, heal: 0.79, zero: 0.056 };
+export const WEAR = { erro: 0.028, bom: 0.006, heal: 0.76, zero: 0.062 };
 
 // Falsa memória: rede parada há STABLE_SWEEPS varreduras, sem ordem, e nenhuma formação com m ≥ COLLAPSE_M.
 export const STABLE_SWEEPS = 1.2;

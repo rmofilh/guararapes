@@ -51,7 +51,7 @@ bindInput({
     unlockAudio();
     const s = game.state;
     if (code === 'KeyF') { if (!repeat) toggleFullscreen(); return true; }
-    if (code === 'KeyP' || code === 'Escape') { if (!repeat) game.togglePause(); return true; }
+    if (code === 'KeyP') { if (!repeat) game.togglePause(); return true; }   // Esc fica só com a tela cheia
     if (s.paused) {
       if (code === 'ArrowUp' || code === 'ArrowDown' || code === 'KeyW' || code === 'KeyS') s.pauseSel = 1 - s.pauseSel;
       else if (code === 'Enter' || code === 'Space') choosePause(s.pauseSel);

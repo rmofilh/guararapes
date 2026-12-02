@@ -12,15 +12,15 @@ python3 serve.py 8080
 
 Depois é só abrir <http://localhost:8080> no navegador. O `serve.py` é um `http.server` que desliga o cache, para o navegador nunca misturar arquivos velhos e novos depois de uma atualização (qualquer porta livre serve: `python3 serve.py 8090`). Não precisa instalar nada nem ter permissão de administrador.
 
-**Controles:** `Espaço` começa a partida · `A` / `S` / `D` dão as ordens (as setas, `1 2 3` e `J K L` também funcionam) · `P` ou `Esc` pausa (no menu de pausa: `↑ ↓` e `Enter`, ou clique) · `F` (ou o botão no canto do placar) alterna a tela cheia; sair da tela cheia pausa.
+**Controles:** `Espaço` começa a partida · `A` / `S` / `D` dão as ordens (as setas, `1 2 3` e `J K L` também funcionam) · `P` pausa (no menu de pausa: `↑ ↓` e `Enter`, ou clique) · `F` (ou o botão no canto do placar) alterna a tela cheia; sair da tela cheia (inclusive pelo `Esc`) pausa.
 
 O jogo ocupa a janela inteira e se ajusta ao tamanho dela (testado em 1366×768, 1600×900, 1920×1080 e 1280×1024). Abaixo de 1000×600 aparece um aviso pedindo uma janela maior.
 
-| Tecla | Arma · líder | Vence |
-|---|---|---|
-| A | Espingarda · Vidal de Negreiros | granadeiros |
-| S | Facão · Henrique Dias | mosqueteiros |
-| D | Arco e flecha · Camarão | artilharia |
+| Tecla | Formação | Arma · líder | Vence |
+|---|---|---|---|
+| A | linha de tiro (5 fileiras) | Espingarda · Vidal de Negreiros | granadeiros |
+| S | cunha de assalto (ponta para cima) | Facão · Henrique Dias | mosqueteiros |
+| D | ordem dispersa (tabuleiro) | Arco e flecha · Camarão | artilharia |
 
 ## Testes
 
@@ -32,7 +32,8 @@ npm run bots        # tabela de balanceamento com jogadores automáticos (50 par
 ```
 
 Capturas de tela: com o servidor no ar, `index.html#shot=<cena>&seed=<n>` monta a cena e congela
-(`intro`, `boqueirao`, `campo`, `mata1`, `mangue`, `mata2`, `recife`, `pausa`, `falsa`, `memoria`;
+(`intro`, `boqueirao`, `campo`, `mata1`, `mangue`, `mata2`, `recife`, `pausa`, `falsa`, `memoria`,
+`formacao0`, `formacao1`, `formacao2`, `troca`;
 `&fs=1` mostra o botão no estado de tela cheia). O tamanho da captura é o da janela do navegador.
 As de referência estão em `docs/capturas/`.
 

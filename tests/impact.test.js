@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GRADE, DMG } from '../src/config.js';
-import { N, SIDE, PATTERNS } from '../src/net/formations.js';
+import { N, SIDE, PATTERNS, MAX_CROSS_OVERLAP } from '../src/net/formations.js';
 import { gradeFor, flipsFor, pickNear, HIT_SIGMA } from '../src/game/battle.js';
 import { makeRng } from '../src/engine/random.js';
 import { quietGame, hamming, withFlips } from './helpers.js';
@@ -31,7 +31,7 @@ test('quantidade de dano: inverte exatamente os neurônios configurados (Perfeit
   const setups = [
     ['Perfeito', () => Int8Array.from(PATTERNS[2])],
     ['Bom', () => withFlips(PATTERNS[2], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9])],   // m = 0,8
-    ['Erro', () => Int8Array.from(PATTERNS[0])]                              // m = 0
+    ['Erro', () => Int8Array.from(PATTERNS[0])]                              // m = m(p₀, p₂), pequeno
   ];
   for (let rep = 0; rep < 20; rep++) for (const [want, make] of setups) {
     g.net.v = make();
@@ -58,6 +58,13 @@ test('dano localizado: os neurônios atingidos ficam bem mais perto do impacto q
       unif += u.reduce((s, i) => s + dist(i, r0, c0), 0) / n;
     }
     assert.ok(near < 0.8 * unif, `n=${n} tipo=${type}: ${(near / 300).toFixed(2)} vs uniforme ${(unif / 300).toFixed(2)}`);
+  }
+});
+
+test('formações diferentes ficam bem abaixo do limite de "Bom" (Erro garantido nos testes)', () => {
+  for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) if (a !== b) {
+    const m = PATTERNS[a].reduce((s, x, i) => s + x * PATTERNS[b][i], 0) / N;
+    assert.ok(Math.abs(m) <= MAX_CROSS_OVERLAP && m < GRADE.bom);
   }
 });
 

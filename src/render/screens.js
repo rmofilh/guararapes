@@ -31,9 +31,9 @@ function drawMenu() {
   text('Uma rede de Hopfield em formação de batalha', 640, 274, f(17, 400, true), K.soft, 'center');
   const L = ['Do Boqueirão até Recife, persiga os holandeses. Dê a ordem certa antes do impacto:',
     'A  Espingarda × granadeiros    S  Facão × mosqueteiros    D  Arco × artilharia',
-    'A tropa não muda na hora: a rede precisa de tempo para convergir.',
+    'Linha de tiro, cunha e ordem dispersa: a rede precisa de tempo para convergir.',
     'Erros causam ruído e desgastam a memória (os pesos W).',
-    'Falsa memória ou memória em 0%: a tropa se perde.  P ou Esc pausa.'];
+    'Falsa memória ou memória em 0%: a tropa se perde.  P pausa.'];
   L.forEach((l, i) => text(l, 640, 330 + i * 30, f(i === 1 ? 15 : 15.5, i === 1 ? 700 : 400), i === 1 ? K.red : K.ink, 'center'));
   text('Espaço para começar', 640, 526, f(20, 700), K.ink, 'center');
 }
@@ -73,7 +73,7 @@ function drawPause(game) {
     X.strokeStyle = on ? K.redDark : K.line; X.strokeRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1);
     text(b.label, b.x + b.w / 2, b.y + 34, f(22, on ? 700 : 400), on ? K.paper : K.ink, 'center');
   });
-  text('P ou Esc continua  ·  ↑ ↓ e Enter escolhem', 640, 494, f(13, 400, true), K.soft, 'center');
+  text('P continua  ·  ↑ ↓ e Enter escolhem', 640, 494, f(13, 400, true), K.soft, 'center');
 }
 
 function drawResult(game) {

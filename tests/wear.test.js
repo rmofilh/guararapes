@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { WEAR } from '../src/config.js';
+import { WEAR, GRADE } from '../src/config.js';
 import { N, PATTERNS } from '../src/net/formations.js';
 import { newNet, quietGame } from './helpers.js';
 
@@ -11,10 +11,12 @@ function assertSymZeroDiag(WN) {
   }
 }
 
-// Impacto que com certeza é Erro: a tropa está numa formação ortogonal à pedida.
+// Impacto que com certeza é Erro: a tropa está numa formação diferente da pedida
+// (|m| ≤ MAX_CROSS_OVERLAP, bem abaixo do limite de "Bom").
 function forceError(g) {
   const k = g.state.target, enemy = (k + 1) % 3;
   g.net.v = Int8Array.from(PATTERNS[k]);
+  assert.ok(g.net.overlap(enemy) < GRADE.bom);
   return g.impact({ type: enemy, col: 4 });
 }
 
