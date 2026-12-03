@@ -10,10 +10,9 @@ import { fxRng } from '../engine/random.js';
 import { computeLayout } from './layout.js';
 import { drawField } from './field.js';
 import { drawHud, invalidarHud } from './hud.js';
-import { drawScreens, drawTooSmall } from './screens.js';
+import { desenharTelas, desenharPequena, precisaTela } from './folhetos.js';
 import { fatorCampo } from './qualidade.js';
 
-const temTela = game => !(game.mode === 'play' && !game.paused);
 
 export function draw(game, net, view) {
   const { W, H, DPR } = view;
@@ -27,12 +26,12 @@ function numaSo(game, net, view, L, sx, sy) {
   const { W, H, DPR } = view;
   X.setTransform(1, 0, 0, 1, 0, 0);
   X.fillStyle = K.bg; X.fillRect(0, 0, W * DPR, H * DPR);
-  if (L.tooSmall) { drawTooSmall(L, DPR); return L; }
+  if (L.tooSmall) { desenharPequena(X, L, DPR); return L; }
   X.setTransform(DPR, 0, 0, DPR, DPR * sx, DPR * sy);
   X.textBaseline = 'alphabetic';
   drawField(L, game);
   drawHud(L, game, net, view, false);
-  drawScreens(L, game, DPR);
+  desenharTelas(X, L, game, DPR);
   return L;
 }
 
@@ -42,7 +41,7 @@ function emCamadas(game, net, view, L, sx, sy) {
   view.tremer?.(sx, sy);
   setContext(cam.base);
   if (L.tooSmall) {
-    drawTooSmall(L, DPR); invalidarHud(); view.mostrarTela?.(false);
+    desenharPequena(X, L, DPR); invalidarHud(); view.mostrarTela?.(false);
     return L;
   }
   X.setTransform(DPR, 0, 0, DPR, 0, 0); X.textBaseline = 'alphabetic';
@@ -52,13 +51,13 @@ function emCamadas(game, net, view, L, sx, sy) {
   X.setTransform(d, 0, 0, d, -L.field.x * d, -L.field.y * d); X.textBaseline = 'alphabetic';
   drawField(L, game, d);
 
-  const tela = temTela(game);
+  const tela = precisaTela(game);
   view.mostrarTela?.(tela);
   if (tela) {
     setContext(cam.tela);
     X.setTransform(1, 0, 0, 1, 0, 0); X.clearRect(0, 0, L.W * DPR, L.H * DPR);
     X.textBaseline = 'alphabetic';
-    drawScreens(L, game, DPR);
+    desenharTelas(X, L, game, DPR);
   }
   setContext(cam.base);
   return L;

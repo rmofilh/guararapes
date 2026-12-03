@@ -7,6 +7,7 @@ export function freshState(seed = 1) {
     mode: 'menu',          // 'menu' | 'intro' | 'play' | 'over' | 'win'
     paused: false,         // pausa (congela tudo)
     pauseSel: 0,           // opção marcada no menu de pausa (0 Continuar, 1 Reiniciar)
+    menuSel: 0,            // opção marcada no menu inicial e nas telas finais (só de tela)
     seed,
     introT: 0,             // tempo decorrido da largada "EMBOSCADA!"
     t: 0,                  // tempo de batalha (s)

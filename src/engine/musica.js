@@ -72,6 +72,12 @@ export function criarMusica({ novaFaixa, existe }) {
       else if (atual.paused && !atual.ended) tocar(atual);   // retoma do mesmo ponto; acabou, fica em silêncio
     },
 
+    // Volta ao menu: a faixa some no mesmo fade curto (não toca no menu).
+    parar() {
+      if (atual) saindo.push({ faixa: atual, t: 0 });
+      atual = null;
+    },
+
     // Tecla M.
     alternar() {
       musica.ligada = !musica.ligada;

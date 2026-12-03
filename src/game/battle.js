@@ -69,6 +69,14 @@ export function createGame({ seed = 1, lvq: lvqOn = true, events: fixedEvents = 
     emit({ type: 'start' });
   }
 
+  // Volta ao menu inicial depois de uma partida (só fluxo de tela: a próxima largada zera tudo).
+  function toMenu() {
+    const s = S();
+    if (s.mode !== 'over' && s.mode !== 'win') return;
+    g.state = freshState(s.seed);
+    emit({ type: 'menu' });
+  }
+
   // ---------- Pausa ----------
   const canPause = () => S().mode === 'intro' || S().mode === 'play';
   function setPaused(p) {
@@ -232,6 +240,6 @@ export function createGame({ seed = 1, lvq: lvqOn = true, events: fixedEvents = 
 
   return Object.assign(g, {
     start, restart: start, update, giveOrder, impact, endOrder, lose, checkCollapse, currentSituation,
-    togglePause, setPaused
+    togglePause, setPaused, toMenu
   });
 }

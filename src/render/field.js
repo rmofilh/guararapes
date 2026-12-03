@@ -10,7 +10,8 @@ import { tropa } from './troop.js';
 import { pacoteArte } from './arte.js';
 import { pintar } from '../art/sprites.js';
 import { INIMIGOS, C } from '../art/paleta.js';
-import { SEGMENTS, segmentAt, distanceAt } from '../game/route.js';
+import { SEGMENTS, distanceAt } from '../game/route.js';
+import { desenharAvisos } from './folhetos.js';
 import { isVisible, isTypeKnown } from '../game/spawner.js';
 import { EVENTS } from '../game/events.js';
 import { menosEfeitos } from './qualidade.js';
@@ -135,21 +136,6 @@ function drawShape(L, th, t, fade) {
   X.globalAlpha = 1;
 }
 
-// Anúncio de evento, logo abaixo do aviso de trecho.
-function drawEventBanner(L, game) {
-  const ev = game.event;
-  if (game.mode !== 'play' || !ev) return;
-  const e = game.t - ev.start, D = 2.4;
-  if (e > D) return;
-  const E = EVENTS[ev.kind], { eventBanner: b, s } = L, against = E.side === 'contra';
-  X.globalAlpha = Math.min(1, e / 0.2, (D - e) / 0.4);
-  X.fillStyle = against ? K.ink : K.paper; X.fillRect(b.x, b.y, b.w, b.h);
-  X.strokeStyle = against ? K.red : K.green; X.lineWidth = 2; X.strokeRect(b.x + 1, b.y + 1, b.w - 2, b.h - 2); X.lineWidth = 1;
-  text(E.name, b.x + b.w / 2, b.y + 24 * s, f(22 * s, 700), against ? K.paper : K.green, 'center');
-  text(E.line, b.x + b.w / 2, b.y + 42 * s, f(12 * s, 400, true), against ? K.paper : K.soft, 'center');
-  X.globalAlpha = 1;
-}
-
 // Faixa fina no topo do campo: progresso do Boqueirão até Recife, com os trechos marcados.
 function drawRoute(L, game) {
   const { strip, s } = L;
@@ -170,24 +156,6 @@ function drawRoute(L, game) {
   X.fillStyle = K.ink; X.beginPath(); X.moveTo(mx, y - 1); X.lineTo(mx - 4 * s, y - 6 * s); X.lineTo(mx + 4 * s, y - 6 * s); X.closePath(); X.fill();
   text('Boqueirão', x0 - 8 * s, y + bh, f(12 * s, 400, true), K.soft, 'right');
   text('Recife', x1 + 8 * s, y + bh, f(12 * s, 700), K.ink, 'left');
-}
-
-// Aviso breve com o nome do trecho, no terço central do campo.
-function drawSegmentBanner(L, game) {
-  if (game.mode !== 'play' || !game.segId) return;
-  const e = game.t - game.segSince, D = 1.8;
-  if (e > D) return;
-  const { banner: b, s } = L;
-  const a = Math.min(1, e / 0.2, (D - e) / 0.4);
-  const seg = segmentAt(game.t), idx = SEGMENTS.indexOf(seg);
-  const dy = -(1 - Math.min(1, e / 0.2)) * 12 * s;
-  X.globalAlpha = a;
-  X.fillStyle = K.paper; X.fillRect(b.x, b.y + dy, b.w, b.h);
-  X.strokeStyle = K.ink; X.strokeRect(b.x + 0.5, b.y + dy + 0.5, b.w - 1, b.h - 1);
-  X.strokeStyle = K.faint; X.strokeRect(b.x + 5.5, b.y + dy + 5.5, b.w - 11, b.h - 11);
-  text(`Trecho ${idx + 1} de ${SEGMENTS.length}`, b.x + b.w / 2, b.y + dy + 20 * s, f(11 * s, 700), K.soft, 'center');
-  text(seg.name, b.x + b.w / 2, b.y + dy + 44 * s, f(26 * s, 400), K.red, 'center');
-  X.globalAlpha = 1;
 }
 
 // px: pixels da camada do campo por px CSS (o chão é copiado alinhado a esses pixels).
@@ -220,8 +188,7 @@ export function drawField(L, game, px = L.DPR) {
   pecasDeMargem(X, L, game, pk);
 
   drawRoute(L, game);
-  drawSegmentBanner(L, game);
-  drawEventBanner(L, game);
+  desenharAvisos(X, L, game);   // folheto do trecho ou do evento, no varal do terço central
   X.restore();
   X.strokeStyle = K.line; X.strokeRect(field.x + 0.5, field.y + 0.5, field.w - 1, field.h - 1);
   setBlock(null);

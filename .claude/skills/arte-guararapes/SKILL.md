@@ -216,6 +216,42 @@ Toda mensagem é um **folheto de cordel preso num barbante**, a mesma peça em t
 
 A **apresentação embutida** (etapa futura) usará o mesmo folheto como slide.
 
+Como foi feito (etapa 4):
+- **Uma peça só** (`src/art/folheto.js`), genérica: ilustração, título, subtítulo, conteúdo opcional (estatísticas, teclas) e opções de menu.
+  - A folha é desenhada **uma vez** numa imagem pronta, uma por opção marcada.
+  - Por quadro, só o barbante, a rotação e a posição.
+- **O balanço** é um pêndulo amortecido em forma fechada: a pose é função pura do tempo, então a pausa congela o folheto e as capturas saem iguais.
+- **Telas grandes** (menu, largada, pausa, finais): ficam penduradas num barbante que atravessa o campo, logo abaixo da faixa da rota. Atrás delas há um véu chapado de papel sombra.
+  - Quando a tela troca, a anterior sobe ou é puxada para o lado.
+- **Avisos da partida** (trecho e evento): ficam num varal fixo logo abaixo de H/3.
+  - O folheto **desce a partir do barbante** e nada é desenhado acima dele (decisão do autor).
+  - Dura **1,9 s** no total.
+  - Os avisos entram **em fila**: se um evento começa junto com um trecho, o dele vem logo depois, nunca por cima.
+  - Não roubam teclas.
+- **Menus** (decisão do autor):
+  - menu inicial: **Começar a batalha** e **Música: ligada/desligada**;
+  - pausa: **Continuar** e **Reiniciar**;
+  - telas finais: **Jogar de novo** e **Menu inicial**.
+
+  Funcionam com ↑ ↓ (ou W S), Enter, Espaço e o mouse; o clique acerta a opção mesmo com a folha girada. A opção marcada fica em urucum, com losangos e um sublinhado entalhado.
+  - **Sem o arquivo da música** (aprovação da etapa 4): o menu não mostra a opção "Música" nem a tecla M.
+- **Folhas grandes no campo central** (aprovação da etapa 4):
+  - têm no máximo 84% da largura do campo;
+  - o balanço de cada uma é calculado para os cantos girados nunca passarem da borda do campo, nem no pico;
+  - são recortadas no campo, então a saída para o lado some na borda.
+- **O evento tem prioridade** (aprovação da etapa 4): o aviso do evento entra na hora. O do trecho vem antes, se couber, ou logo depois do evento.
+- **Xilogravuras** (`tools/arte-folhetos.py` e montagens feitas uma vez com os sprites aprovados):
+  - menu inicial: a capa com os terços contra a linha da WIC;
+  - EMBOSCADA!: a tropa surgindo da encosta sobre a coluna holandesa;
+  - um ícone por trecho: morro, cana, copa, raízes de mangue, casario;
+  - eventos: o sol de cordel, os holandeses fugindo, a fumaça em espiral e o retrato de Schkoppe;
+  - pausa: um tambor;
+  - vitória: os três líderes juntos;
+  - falsa memória: os terços misturados;
+  - memória apagada: uma página com a tinta sumindo, e a própria folha com a tinta gasta.
+
+**Capturas:** os GIFs das entregas não vão para o Git (`docs/capturas/**/*.gif` no `.gitignore`). As sequências de quadros em PNG vão.
+
 ## 9. Cenários por trecho
 
 Os cenários são vistos de cima, com textura de xilogravura (hachuras, riscos de goiva) e rolagem contínua. Entre um trecho e outro há uma faixa de transição; nada muda de repente.

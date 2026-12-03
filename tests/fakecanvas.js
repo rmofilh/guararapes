@@ -18,9 +18,12 @@ export function estimateWidth(s, font) {
   return w * size * (bold ? 1.08 : 1) * (italic ? 0.98 : 1);
 }
 
-export function fakeContext() {
-  const state = { font: '10px serif' };
+// aoEscrever(r): opcional, recebe cada fillText { s, x, y, font, align } (para conferir textos de
+// imagens prontas, como as folhas dos folhetos).
+export function fakeContext(aoEscrever = null) {
+  const state = { font: '10px serif', textAlign: 'start' };
   const target = {
+    fillText: (s, x, y) => { if (aoEscrever) aoEscrever({ s: String(s), x, y, font: state.font, align: state.textAlign }); },
     measureText: s => ({ width: estimateWidth(String(s), state.font) }),
     createImageData: (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }),
     getContext: () => proxy
@@ -37,7 +40,7 @@ export function fakeContext() {
   return proxy;
 }
 
-export function fakeCanvas(w, h) {
-  const ctx = fakeContext();
+export function fakeCanvas(w, h, aoEscrever = null) {
+  const ctx = fakeContext(aoEscrever);
   return { width: w, height: h, getContext: () => ctx };
 }

@@ -12,7 +12,14 @@ python3 serve.py 8080
 
 Depois é só abrir <http://localhost:8080> no navegador. O `serve.py` é um `http.server` que desliga o cache, para o navegador nunca misturar arquivos velhos e novos depois de uma atualização (qualquer porta livre serve: `python3 serve.py 8090`). Não precisa instalar nada nem ter permissão de administrador.
 
-**Controles:** `Espaço` começa a partida · `A` / `S` / `D` dão as ordens (as setas, `1 2 3` e `J K L` também funcionam) · `P` pausa (no menu de pausa: `↑ ↓` e `Enter`, ou clique) · `F` (ou o botão no canto do placar) alterna a tela cheia; sair da tela cheia (inclusive pelo `Esc`) pausa · `M` liga e desliga a música (os efeitos sonoros continuam).
+**Controles:** `Espaço` começa a partida · `A` / `S` / `D` dão as ordens (as setas, `1 2 3` e `J K L` também funcionam) · `P` pausa · `F` (ou o botão no canto do placar) alterna a tela cheia; sair da tela cheia (inclusive pelo `Esc`) pausa · `M` liga e desliga a música (os efeitos sonoros continuam).
+
+**Menus:** todas as mensagens são folhetos de cordel pendurados.
+- **Menu inicial:** Começar a batalha e Música.
+- **Pausa:** Continuar e Reiniciar.
+- **Vitória e derrotas:** Jogar de novo e Menu inicial.
+
+Escolha com `↑ ↓` (ou `W S`) e confirme com `Enter`. `Espaço` começa a batalha e joga de novo. Também dá para clicar.
 
 **Música de fundo:**
 - O arquivo fica à parte, em `assets/audio/a-briga-do-cachorro-com-a-onca.mp3`, e **não vai para o Git** (`.gitignore`). Ele é usado só na apresentação da disciplina.
@@ -55,9 +62,9 @@ npm run bots        # tabela de balanceamento com jogadores automáticos (50 par
 ```
 
 Capturas de tela: com o servidor no ar, `index.html#shot=<cena>&seed=<n>` monta a cena e congela
-(`intro`, `boqueirao`, `campo`, `mata1`, `mangue`, `mata2`, `recife`, `pausa`, `falsa`, `memoria`,
+(`menu`, `intro`, `boqueirao`, `campo`, `mata1`, `mangue`, `mata2`, `recife`, `pausa`, `falsa`, `memoria`,
 `formacao0`, `formacao1`, `formacao2`, `troca`, `schkoppe`, `evento-mercenarios`, `evento-sol`,
-`evento-fumaca`, `evento-schkoppe`, `erro` (mosqueteiros chegando à tropa em linha de tiro);
+`evento-fumaca`, `evento-schkoppe`, `erro` (mosqueteiros chegando à tropa em linha de tiro), `vitoria`, `aviso-<evento>` (o folheto do evento balançando), `tempo&t=<s>` (um instante qualquer da partida); `&e=<s>` escolhe o instante do balanço dos folhetos das telas;
 `&fs=1` mostra o botão no estado de tela cheia; `&qualidade=0..3` fixa o nível de qualidade). O tamanho da captura é o da janela do navegador.
 
 Qualidade automática: o jogo mede os próprios quadros e, se não der conta, desenha menos (nível 1: menos poeira e fumaça; 2: campo com 0,75 × os pixels; 3: soldados parados sem pulinhos). Nunca muda a partida. `#qualidade=N` na URL fixa o nível; no console, `__g.qualidade` mostra o nível atual, `__g.bancada(600)` mede o pior caso e `__g.ritmo(10)` mede o ritmo real do laço.
@@ -75,7 +82,10 @@ No jogo (etapa 2), a tropa e os inimigos são esses sprites:
 
 No jogo (etapa 3), cada trecho tem o seu cenário (`src/render/cenario.js`, faixas geradas por `tools/arte-cenarios.py`), e os eventos têm o seu visual (`src/render/eventos.js`).
 
+Na etapa 4, todas as mensagens viraram folhetos pendurados: menu, largada, avisos de trecho e de evento, pausa, telas finais e janela pequena demais. O componente é `src/art/folheto.js`; quem decide onde e quando cada um aparece é `src/render/folhetos.js`. As xilogravuras vêm de `tools/arte-folhetos.py`.
+
 Capturas:
+- folhetos e telas, com GIFs (os GIFs ficam só no disco, fora do Git): `node tools/capturas-folhetos.mjs http://localhost:8080`, com saída em `docs/capturas/estetica-4/`;
 - cenários, eventos e desempenho: `node tools/capturas-cenarios.mjs http://localhost:8080`, com saída em `docs/capturas/estetica-3/`;
 - jogo (tropa e inimigos): `node tools/capturas-jogo.mjs http://localhost:8080`, com saída em `docs/capturas/estetica-2/`;
 - catálogo da etapa 1: `node tools/capturas-catalogo.mjs http://localhost:8080`, com saída em `docs/capturas/estetica-1/`.
@@ -122,7 +132,7 @@ src/
     qualidade.js      qualidade automática (níveis 0 a 3) e #qualidade=N
     field.js          campo central, inimigos de frente (marcha e ações), tropa
     hud.js            blocos laterais: ordens, gráfico de m, energia, matriz W… (só redesenhados quando mudam)
-    screens.js        menu, largada, pausa, vitória, derrotas
+    folhetos.js       folhetos: menu, largada, avisos de trecho e evento (em fila), pausa, telas finais, janela pequena
     renderer.js       monta o quadro
 tests/              suíte (node:test): rede, desgaste, impacto, fim de jogo, rota, pausa, desempenho, bots, layout, LVQ, eventos, desenho, cenários, qualidade, música
 tools/bots.js       jogadores automáticos para balanceamento

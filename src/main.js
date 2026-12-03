@@ -13,8 +13,9 @@ import { resetEffects, updateEffects, flashOrder, impactFx } from './render/effe
 import { tropa } from './render/troop.js';
 import { carregarArte, prepararArte, FELL } from './render/arte.js';
 import { draw } from './render/renderer.js';
-import { computeLayout, toOverlay } from './render/layout.js';
-import { PAUSE_BTNS } from './render/screens.js';
+import { computeLayout } from './render/layout.js';
+import { opcaoSob, andarTelas, relogioTelas } from './render/folhetos.js';
+import { teclaDeMenu, confirmar, marcar, qualMenu } from './game/menus.js';
 import { runShot, bancada, perfect } from './debug/shots.js';
 import { qualidade, qualidadeDaUrl, criarMonitor } from './render/qualidade.js';
 
@@ -52,10 +53,15 @@ export function drainEvents() {
   game.state.events.length = 0;
 }
 
-function choosePause(i) {
-  if (i === 0) game.setPaused(false);
-  else { game.setPaused(false); newBattle(); }
-}
+// O que cada opção dos menus faz (teclado e mouse passam por game/menus.js).
+const acoesDoMenu = {
+  comecar: newBattle,
+  alternarMusica: () => trilha.alternar(),
+  continuar: () => game.setPaused(false),
+  reiniciar: () => { game.setPaused(false); newBattle(); },
+  jogarDeNovo: newBattle,
+  menuInicial: () => { game.toMenu(); trilha.parar(); drainEvents(); }
+};
 
 bindInput({
   onKey(code, repeat) {
@@ -64,15 +70,7 @@ bindInput({
     if (code === 'KeyF') { if (!repeat) toggleFullscreen(); return true; }
     if (code === 'KeyP') { if (!repeat) game.togglePause(); return true; }   // Esc fica só com a tela cheia
     if (code === 'KeyM') { if (!repeat) trilha.alternar(); return true; }    // só a música; os efeitos seguem
-    if (s.paused) {
-      if (code === 'ArrowUp' || code === 'ArrowDown' || code === 'KeyW' || code === 'KeyS') s.pauseSel = 1 - s.pauseSel;
-      else if (code === 'Enter' || code === 'Space') choosePause(s.pauseSel);
-      return true;
-    }
-    if (code === 'Space' || code === 'Enter') {
-      if (s.mode === 'menu' || s.mode === 'over' || s.mode === 'win') newBattle();
-      return true;
-    }
+    if (qualMenu(s)) { if (!repeat || code.startsWith('Arrow')) teclaDeMenu(game, code, acoesDoMenu); return true; }
     if (code in KEYMAP) { if (!repeat) game.giveOrder(KEYMAP[code]); return true; }
     return false;
   },
@@ -80,9 +78,13 @@ bindInput({
     unlockAudio();
     const L = layout(), inside = (r, px, py) => px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h;
     if (inside(L.fsButton, x, y)) { toggleFullscreen(); return; }
-    if (!game.state.paused) return;
-    const [vx, vy] = toOverlay(L, x, y);
-    PAUSE_BTNS.forEach((b, i) => { if (inside(b, vx, vy)) choosePause(i); });
+    const i = opcaoSob(x, y);   // opção do folheto sob o mouse (a folha pode estar balançando)
+    if (i >= 0) confirmar(game, i, acoesDoMenu);
+  },
+  onMove(x, y) {
+    const i = opcaoSob(x, y);
+    if (i >= 0) marcar(game.state, i);
+    document.body.style.cursor = i >= 0 ? 'pointer' : '';
   },
   onBlur() { game.setPaused(true); }   // trocar de janela pausa a batalha
 });
@@ -107,13 +109,15 @@ function loop(now) {
   draw(game.state, net, view);
   if (!frozen) monitor.amostra(performance.now() - t0, now - last, now / 1000);
   trilha.quadro(game.state, Math.min(0.1, (now - last) / 1000));
+  andarTelas(Math.min(0.1, (now - last) / 1000));
   last = now;
   requestAnimationFrame(loop);
 }
 qualidadeDaUrl(location.hash);
 
 // Antes do primeiro quadro: fontes locais e sprites convertidos para o tamanho atual.
-await Promise.all([document.fonts.load(`400 24px ${FELL}`), document.fonts.load(`italic 400 24px ${FELL}`)]);
+await Promise.all([document.fonts.load(`400 24px ${FELL}`), document.fonts.load(`italic 400 24px ${FELL}`),
+  document.fonts.load('400 16px "EB Garamond"'), document.fonts.load('italic 600 16px "EB Garamond"')]);
 await carregarArte();
 await prepararArte(layout());
 
@@ -122,6 +126,8 @@ if (location.hash.startsWith('#shot=')) {
   sound.muted = true;
   runShot(location.hash.slice(1), game, { tick, updateEffects, drainEvents, view });
   frozen = true;
+  // folhetos das telas parados num instante do balanço (#shot=...&e=1.1)
+  relogioTelas.fixo = +(new URLSearchParams(location.hash.slice(1)).get('e') || 1.1);
 }
 requestAnimationFrame(loop);
 document.body.dataset.pronto = '1';
@@ -131,7 +137,7 @@ window.__g = {
   DMG, WEAR, game, net, P: PATTERNS, tick,
   get state() { return game.state; },
   get L() { return layout(); },
-  qualidade,
+  qualidade, relogioTelas, andarTelas, opcaoSob,
   musica: { estado: musica, get faixa() { const f = trilha.faixa; return f && { tempo: f.currentTime, pausada: f.paused, acabou: f.ended, volume: f.volume, muda: f.muted }; } },
   giveOrder: k => game.giveOrder(k),
   resetGame: newBattle,
@@ -140,6 +146,12 @@ window.__g = {
   updateOne: () => net.step(),
   bancada: n => bancada(game, { tick, drainEvents, view }, n),
   draw: () => draw(game.state, net, view),
+  // Um quadro simulado (capturas em sequência): jogador perfeito opcional, relógio das telas andando.
+  quadro: (dt = 1 / 30, bot = true) => {
+    relogioTelas.fixo = null;
+    if (bot && game.state.mode === 'play' && !game.state.paused) perfect(game);
+    tick(dt); andarTelas(dt); draw(game.state, net, view);
+  },
   // Ritmo real do laço (depuração): solta a cena congelada por `seg` segundos com o jogador
   // automático e mede os intervalos entre quadros e o trabalho de cada quadro.
   ritmo: seg => new Promise(ok => {

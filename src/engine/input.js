@@ -11,10 +11,11 @@ export const KEYMAP = {
 };
 
 // onKey(code, repeat) devolve true quando a tecla foi usada (para não rolar a página).
-// onClick(x, y) recebe coordenadas da janela (pixels CSS). onBlur: a janela perdeu o foco.
-export function bindInput({ onKey, onClick, onBlur }) {
+// onClick(x, y) e onMove(x, y) recebem coordenadas da janela (pixels CSS). onBlur: a janela perdeu o foco.
+export function bindInput({ onKey, onClick, onMove, onBlur }) {
   addEventListener('keydown', e => { if (onKey(e.code, e.repeat)) e.preventDefault(); });
   addEventListener('mousedown', e => onClick(e.clientX, e.clientY));
+  if (onMove) addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
   addEventListener('blur', onBlur);
   document.addEventListener('visibilitychange', () => { if (document.hidden) onBlur(); });
 }

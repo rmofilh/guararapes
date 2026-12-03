@@ -4,6 +4,7 @@
 import { SEGMENTS } from '../game/route.js';
 import { isTypeKnown } from '../game/spawner.js';
 import { draw, forcarPintura } from '../render/renderer.js';
+import { avisos } from '../render/folhetos.js';
 
 const DT = 1 / 60;
 
@@ -44,7 +45,39 @@ export function runShot(hash, game, h) {
   const scene = q.get('shot'), seed = +(q.get('seed') || 7);
   if (q.get('fs') === '1') h.view.fullscreen = true;   // botão no estado "em tela cheia"
   const begin = sd => { game.start(sd); h.drainEvents(); };
+  if (scene === 'menu') return;   // o jogo abre no menu inicial
   begin(seed);
+  // Instante qualquer da partida, com o jogador perfeito: #shot=tempo&t=19.8 (para as sequências).
+  if (scene === 'tempo') {
+    const alvo = +(q.get('t') || 30);
+    for (let sd = seed; sd < seed + 60; sd++) {
+      begin(sd);
+      run(game, h, perfect, () => game.state.t >= alvo || game.state.mode === 'over' || game.state.mode === 'win');
+      if (game.state.mode === 'play') break;
+    }
+    return;
+  }
+  // Folheto de um evento no meio do balanço: #shot=aviso-sol (procura uma agenda com o evento).
+  const aviso = /^aviso-(\w+)$/.exec(scene);
+  if (aviso) {
+    for (let sd = seed; sd < seed + 400; sd++) {
+      begin(sd);
+      const a = avisos(game.state.agenda).find(x => x.kind === aviso[1]);
+      if (!a) continue;
+      run(game, h, perfect, () => game.state.t >= a.inicio + 0.9 || game.state.mode === 'over' || game.state.mode === 'win');
+      if (game.state.mode === 'play') break;
+    }
+    return;
+  }
+  if (scene === 'vitoria') {
+    for (let sd = seed; sd < seed + 60; sd++) {
+      begin(sd);
+      run(game, h, perfect, () => game.state.mode === 'over' || game.state.mode === 'win');
+      if (game.state.mode === 'win') break;
+    }
+    for (let i = 0; i < 40; i++) h.updateEffects(DT, game.net.v);
+    return;
+  }
 
   if (scene === 'intro') { run(game, h, null, () => game.state.introT >= 0.55); return; }
   const seg = SEGMENTS.find(s => s.id === scene);

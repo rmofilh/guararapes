@@ -87,26 +87,14 @@ export function computeLayout(W, H, DPR = 1) {
   const strip = { x: field.x, y: 0, w: fieldW, h: Math.round(24 * s) };   // progresso até Recife
   const laneTop = strip.h + 28 * s;                                         // onde as ameaças surgem
   const impactY = troop.y - 8 * s;                                          // linha de impacto
-  // Aviso de trecho: no alto do terço central (longe da faixa de entrada e do ponto em que o
-  // inimigo sai da mata).
-  const banner = { x: field.x + 30 * s, w: fieldW - 60 * s, h: 54 * s, cy: H / 3 + 27 * s + 6 * s };
-  banner.y = banner.cy - banner.h / 2;
-  // Anúncio de evento: logo abaixo do aviso de trecho, ainda no terço central.
-  const eventBanner = { x: banner.x, w: banner.w, h: 50 * s, y: banner.y + banner.h + 10 * s };
 
   const c = right.clock, fb = 22 * k;
   const fsButton = { x: c.x + c.w - fb - 8 * k, y: c.y + 8 * k, w: fb, h: fb };
 
-  // Telas sobrepostas (menu, largada, pausa, resultado): desenho virtual 1280×720 centrado.
-  const s2 = Math.min(W / 1280, H / 720);
-  const overlay = { s: s2, ox: (W - 1280 * s2) / 2, oy: (H - 720 * s2) / 2 };
-
   memo = {
-    W, H, DPR, g, s, k, tooSmall, field, strip, troop, laneTop, impactY, banner, eventBanner, fsButton, overlay,
+    W, H, DPR, g, s, k, tooSmall, field, strip, troop, laneTop, impactY, fsButton,
     left, right, blocks: [field, ...Object.values(left), ...Object.values(right)]
   };
   return memo;
 }
 
-// Coordenadas da janela → coordenadas virtuais das telas sobrepostas.
-export const toOverlay = (L, x, y) => [(x - L.overlay.ox) / L.overlay.s, (y - L.overlay.oy) / L.overlay.s];

@@ -1,2 +1,5 @@
 # Música: colocada à parte, não vai para o Git
 assets/audio/*.mp3
+
+# GIFs das capturas: pesados; no repositório ficam só os PNGs (as sequências de quadros)
+docs/capturas/**/*.gif

@@ -78,11 +78,7 @@ for (const [W, H] of SIZES) {
     assert.ok(H - (L.troop.y + L.troop.h) <= L.troop.pitch);
     assert.ok(L.troop.h < 0.22 * H);   // grade da escala G (decisão do autor): ~21% da altura
     assert.ok(L.laneTop > L.strip.y + L.strip.h && L.impactY < L.troop.y && L.impactY - L.laneTop > 0.55 * H);
-    // aviso de trecho no terço central, abaixo da faixa de progresso
-    assert.ok(L.banner.y >= H / 3 - EPS && L.banner.y + L.banner.h <= 2 * H / 3 + EPS);
-    assert.ok(L.banner.y > L.strip.y + L.strip.h);
-    // anúncio de evento também no terço central, sem encostar no aviso de trecho
-    assert.ok(L.eventBanner.y >= L.banner.y + L.banner.h && L.eventBanner.y + L.eventBanner.h <= 2 * H / 3 + EPS);
+    // os avisos da partida (folhetos) ficam no varal do terço central: ver tests/folhetos.test.js
     assert.ok(inside(L.fsButton, L.right.clock));
   });
 
@@ -96,18 +92,14 @@ for (const [W, H] of SIZES) {
       s.target = 2;
     });
     checkTexts(ext.recs, `${W}×${H} (extremos)`);
-    // painel do Schkoppe com lição longa e evento ativo (anúncio visível)
+    // painel do Schkoppe com lição longa e evento ativo
     const evs = drawRecords(g, W, H, s => {
       s.lesson = 'Schkoppe aprendeu: mosqueteiros funcionam quando a tropa não está em ordem dispersa';
       s.event = { kind: 'schkoppe', start: s.t - 0.5, end: s.t + 12 };
       s.lvqConf = [0.2, 0.3, 0.5];
     });
-    assert.ok(evs.recs.some(r => r.s === 'Ordem de Schkoppe'));
     checkTexts(evs.recs, `${W}×${H} (Schkoppe)`);
-    // aviso de trecho visível
-    const ban = drawRecords(g, W, H, s => { s.segSince = s.t - 0.5; });
-    assert.ok(ban.recs.some(r => r.s === 'Mata fechada'));
-    checkTexts(ban.recs, `${W}×${H} (aviso)`);
+    // (os textos dos folhetos ficam dentro da folha: ver tests/folhetos.test.js)
   });
 }
 
@@ -115,11 +107,12 @@ test('abaixo do tamanho mínimo, o layout pede uma janela maior', () => {
   assert.equal(computeLayout(MIN_W, MIN_H).tooSmall, false);
   assert.equal(computeLayout(MIN_W - 1, 800).tooSmall, true);
   assert.equal(computeLayout(1400, MIN_H - 1).tooSmall, true);
-  const recs = [];
-  textHook.fn = r => recs.push(r);
-  draw(playingGame(1).state, playingGame(1).net, { W: 800, H: 500, DPR: 1 });
-  textHook.fn = null;
+  const recs = [];   // o aviso vem num folheto: os textos ficam na folha pronta
+  setCanvasFactory((w, h) => fakeCanvas(w, h, r => recs.push(r)));
+  try { draw(playingGame(1).state, playingGame(1).net, { W: 800, H: 500, DPR: 1 }); }
+  finally { setCanvasFactory(fakeCanvas); }
   assert.ok(recs.some(r => /Janela pequena demais/.test(r.s)));
+  assert.match(recs.map(r => r.s).join(' '), /pelo menos 1000 × 600/);
 });
 
 test('no tamanho mínimo, o layout também cabe sem cortar texto', () => {

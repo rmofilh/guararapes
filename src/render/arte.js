@@ -9,10 +9,11 @@ import { makeRng } from '../engine/random.js';
 import { makeCanvas } from './ctx.js';
 import { SPRITES_CENARIO, prepararCenarios } from './cenario.js';
 import { pecas } from './eventos.js';
+import { SPRITES_FOLHETOS, prepararFolhetos } from './folhetos.js';
 
 export const SPRITES_JOGO = [
   ...TERCOS.map(t => t.sprite), ...INIMIGOS.map(i => i.sprite), 'inimigo-mosqueteiro-mira', 'fumaca', 'poeira',
-  'caranguejo-1', 'caranguejo-2', 'sol', 'fugitivo-1', 'fugitivo-2', 'marca-schkoppe', ...SPRITES_CENARIO
+  'caranguejo-1', 'caranguejo-2', 'sol', 'fugitivo-1', 'fugitivo-2', 'marca-schkoppe', ...SPRITES_CENARIO, ...SPRITES_FOLHETOS
 ];
 export const FELL = '"IM Fell English", Georgia, serif';
 
@@ -65,6 +66,7 @@ async function montar(L, k) {
   const marca = preparar('marca-schkoppe', P.marca, DPR, ACABADO);
   const nuvem = preparar('fumaca', P.nuvem, DPR, { textura: true });
   const all = x => Promise.all(x);
+  await prepararFolhetos(L);   // xilogravuras dos folhetos (as folhas saem na primeira vez em que aparecem)
   await prepararCenarios(L);   // as faixas de chão na densidade da tela (o nível 2 prepara a sua quando precisa)
   return {
     key: k, soldierW: sw, enemyW: T.enemyW, artilleryW: T.artilleryW,

@@ -127,7 +127,8 @@ test('só cores da paleta nos SVGs e no desenho do campo', () => {
   const skill = readFileSync(new URL('../.claude/skills/arte-guararapes/SKILL.md', import.meta.url), 'utf8');
   const pal = new Set((skill.match(/#[0-9A-Fa-f]{6}/g) || []).map(h => h.toUpperCase()));
   const arquivos = readdirSync(new URL('../assets/sprites/', import.meta.url)).filter(n => n.endsWith('.svg')).map(n => `../assets/sprites/${n}`);
-  arquivos.push(...['field.js', 'cenario.js', 'eventos.js', 'troop.js', 'effects.js', 'arte.js'].map(n => `../src/render/${n}`));
+  arquivos.push(...['field.js', 'cenario.js', 'eventos.js', 'troop.js', 'effects.js', 'arte.js', 'folhetos.js'].map(n => `../src/render/${n}`));
+  arquivos.push('../src/art/folheto.js');
   const fora = [];
   for (const a of arquivos) {
     for (const h of readFileSync(new URL(a, import.meta.url), 'utf8').match(/#[0-9A-Fa-f]{6}\b/g) || []) {
@@ -137,5 +138,7 @@ test('só cores da paleta nos SVGs e no desenho do campo', () => {
   assert.deepEqual(fora, []);
   // o laranja só do lado do inimigo
   const laranja = arquivos.filter(a => a.endsWith('.svg') && /#E07A1F/i.test(readFileSync(new URL(a, import.meta.url), 'utf8')));
-  for (const a of laranja) assert.match(a, /inimigo-|retrato-schkoppe|fugitivo-|marca-schkoppe|cenario-mar/, a);
+  // (na xilogravura do EMBOSCADA!, só na faixa da coluna holandesa)
+  for (const a of laranja) assert.match(a, /inimigo-|retrato-schkoppe|fugitivo-|marca-schkoppe|cenario-mar|xilo-emboscada/, a);
 });
+

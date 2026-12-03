@@ -1,28 +1,103 @@
 // Folheto de cordel pendurado num barbante (skill arte-guararapes, seção 8). Só desenho.
+// Uma peça só para todas as mensagens: menu, largada, avisos da partida, pausa, telas finais e,
+// numa etapa futura, os slides da apresentação.
 //
-// A folha (borda irregular, xilogravura no alto, título em IM Fell e uma linha de subtítulo) é
-// pré-desenhada UMA vez num canvas fora da tela. Por quadro, só se desenha o barbante, as duas
-// alças e a folha girada em torno do pregador. O balanço é um pêndulo amortecido:
-//     θ'' = −ω²·sen θ − c·θ'
-// Entra descendo (com um pequeno quique) e sai subindo ou puxado para o lado.
-// Tudo é integrado em passos fixos a partir do relógio dado, então é determinístico.
+// A FOLHA (borda irregular, filete duplo, xilogravura no alto, título em IM Fell, uma linha de
+// subtítulo, conteúdo opcional e opções de menu) é desenhada UMA vez numa imagem pronta, uma por
+// opção selecionada. Por quadro, só o barbante, as alças, a folha girada e o pregador.
+//
+// O balanço é um pêndulo amortecido, θ'' = −ω²·θ − c·θ', resolvido em forma fechada: a POSE é
+// função pura do tempo desde a entrada (e do instante de saída). A pausa congela o folheto, e as
+// capturas são determinísticas.
 
 import { C } from './paleta.js';
 import { makeRng } from '../engine/random.js';
+import { makeCanvas } from '../render/ctx.js';
 
-const FELL = '"IM Fell English", Georgia, serif';
+export const FELL = '"IM Fell English", Georgia, serif';
+export const GARAMOND = '"EB Garamond", Georgia, serif';
 
-// Pré-desenha a folha. largura em px CSS; xilo é um canvas/imagem (proporção 200×110).
-function desenharFolha({ largura, titulo, subtitulo, xilo, dpr, seed }) {
-  const rng = makeRng(seed);
-  const W = largura, m = Math.round(W * 0.075);
-  const xw = W - 2 * m, xh = xilo ? xw * (xilo.height / xilo.width) : 0;
-  const tTam = Math.round(W * 0.155), sTam = Math.max(13, Math.round(W * 0.056));
-  const H = Math.round(m + xh + m * 0.6 + tTam * 1.05 + sTam * 1.6 + m * 1.5);
-  const c = document.createElement('canvas');
-  c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+let nFolhas = 0;
+export const folhasDesenhadas = () => nFolhas;   // para o teste "nada é redesenhado por quadro"
+
+// ---------------------------------------------------------------- a folha
+// spec: { largura, xilo, xiloAlt, titulo, subtitulo, conteudo: { altura, desenhar(ctx, x, y, w) },
+//         opcoes: [rótulos], rodape, apagada, seed, tamTitulo, tamSub, tamOpcao }
+// Tamanhos em px CSS; os de texto, se omitidos, saem da largura. Nenhum texto abaixo de 13 px.
+const MIN = 13;
+function medidas(spec) {
+  const W = spec.largura, m = Math.round(W * 0.075);
+  const tT = Math.max(MIN, spec.tamTitulo || Math.round(W * 0.155));
+  const tS = Math.max(MIN, spec.tamSub || Math.round(W * 0.05));
+  const tO = Math.max(MIN, spec.tamOpcao || Math.round(W * 0.058));
+  const xilo = spec.xilo;
+  let xw = 0, xh = 0;
+  if (xilo) {
+    const nat = (xilo.cssH || xilo.height) / (xilo.cssW || xilo.width);
+    xw = W - 2 * m; xh = xw * nat;
+    if (spec.xiloAlt && xh > spec.xiloAlt) { xh = spec.xiloAlt; xw = xh / nat; }
+  }
+  return { W, m, tT, tS, tO, xw, xh };
+}
+
+// Quebra o texto em no máximo n linhas que cabem em w.
+function quebrar(x, texto, w, n) {
+  const palavras = String(texto || '').split(' '), linhas = [];
+  let atual = '';
+  for (const p of palavras) {
+    const t = atual ? atual + ' ' + p : p;
+    if (x.measureText(t).width <= w || !atual) atual = t;
+    else { linhas.push(atual); atual = p; }
+  }
+  if (atual) linhas.push(atual);
+  if (linhas.length > n) { linhas.length = n; linhas[n - 1] += '…'; }
+  return linhas;
+}
+
+// Altura da folha para o spec (sem desenhar).
+export function alturaDaFolha(spec) {
+  return planejar(makeCanvas(1, 1).getContext('2d'), spec).H;
+}
+
+function planejar(x, spec) {
+  const M = medidas(spec), { W, m, tT, tS, tO, xh } = M;
+  let y = m;
+  const plano = { ...M, xiloY: y };
+  y += xh;
+  x.font = `400 ${tT}px ${FELL}`;
+  let tt = tT;
+  while (x.measureText(spec.titulo).width > W - 2 * m && tt > MIN) { tt -= 1; x.font = `400 ${tt}px ${FELL}`; }
+  plano.tt = tt;
+  y += (xh ? m * 0.55 : m * 0.2) + tt * 0.92; plano.tituloY = y;
+  x.font = `italic 400 ${tS}px ${FELL}`;
+  plano.sub = spec.subtitulo ? quebrar(x, spec.subtitulo, W - 2.4 * m, 2) : [];
+  plano.subY = [];
+  for (const _ of plano.sub) { y += tS * 1.4; plano.subY.push(y); }
+  if (spec.conteudo) { y += tS * 0.9; plano.conteudoY = y; y += spec.conteudo.altura; }
+  plano.opcoes = [];
+  if (spec.opcoes && spec.opcoes.length) {
+    y += tO * 0.7;
+    for (const rot of spec.opcoes) {
+      y += tO * 1.75;
+      x.font = `400 ${tO}px ${FELL}`;
+      const w = x.measureText(rot).width + tO * 2.6;
+      plano.opcoes.push({ rotulo: rot, y, x: W / 2 - w / 2, w, h: tO * 1.6, base: y });
+    }
+  }
+  if (spec.rodape) { y += tS * 1.6; plano.rodapeY = y; }
+  plano.H = Math.round(y + m * 1.5);
+  return plano;
+}
+
+function desenharFolha(spec, sel, dpr) {
+  nFolhas++;
+  const rng = makeRng(spec.seed || 3);
+  const medir = makeCanvas(1, 1).getContext('2d');
+  const P = planejar(medir, spec), { W, m, H, tS, tO } = P;
+  const c = makeCanvas(Math.round(W * dpr), Math.round(H * dpr));
   const x = c.getContext('2d');
-  x.scale(dpr, dpr);
+  x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const tinta = C.tinta;
 
   // papel com borda irregular (contorno entalhado, sem sombra)
   const pts = [], passo = 7, jit = Math.max(1, W * 0.005);
@@ -40,119 +115,205 @@ function desenharFolha({ largura, titulo, subtitulo, xilo, dpr, seed }) {
   pts.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b)));
   x.closePath();
   x.fillStyle = C.papel; x.fill();
-  x.lineWidth = 1.6; x.strokeStyle = C.tinta; x.lineJoin = 'round'; x.stroke();
+  x.lineWidth = 1.6; x.strokeStyle = tinta; x.lineJoin = 'round'; x.stroke();
 
   // filete duplo, à maneira das capas de folheto
   x.lineWidth = 1.4; x.strokeRect(m * 0.5, m * 0.5, W - m, H - m);
   x.lineWidth = 0.7; x.strokeRect(m * 0.5 + 3, m * 0.5 + 3, W - m - 6, H - m - 6);
 
   // furos das alças
-  x.fillStyle = C.tinta;
+  x.fillStyle = tinta;
   for (const fx of [0.2, 0.8]) { x.beginPath(); x.arc(W * fx, m * 0.28, Math.max(1.4, W * 0.006), 0, Math.PI * 2); x.fill(); }
 
   // xilogravura
-  let y = m;
-  if (xilo) { x.drawImage(xilo, m, y, xw, xh); y += xh; }
+  if (spec.xilo && P.xh) x.drawImage(spec.xilo, (W - P.xw) / 2, P.xiloY, P.xw, P.xh);
 
   // título e subtítulo
-  x.fillStyle = C.tinta; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
-  y += m * 0.55 + tTam * 0.92;
-  x.font = `400 ${tTam}px ${FELL}`;
-  let tt = tTam;
-  while (x.measureText(titulo).width > W - 2 * m && tt > 14) { tt -= 1; x.font = `400 ${tt}px ${FELL}`; }
-  x.fillText(titulo, W / 2, y);
-  y += sTam * 1.55;
-  x.font = `italic 400 ${sTam}px ${FELL}`;
-  x.fillText(subtitulo, W / 2, y);
+  x.fillStyle = tinta; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+  x.font = `400 ${P.tt}px ${FELL}`;
+  x.fillStyle = spec.corTitulo || tinta;
+  x.fillText(spec.titulo, W / 2, P.tituloY);
+  x.fillStyle = tinta;
+  x.font = `italic 400 ${tS}px ${FELL}`;
+  P.sub.forEach((l, i) => x.fillText(l, W / 2, P.subY[i]));
+
+  // conteúdo (estatísticas, teclas…)
+  if (spec.conteudo) { x.save(); spec.conteudo.desenhar(x, m, P.conteudoY, W - 2 * m); x.restore(); }
+
+  // opções: a selecionada em urucum, com losangos e sublinhado entalhado
+  P.opcoes.forEach((o, i) => {
+    const on = i === sel;
+    x.font = `400 ${tO}px ${FELL}`; x.textAlign = 'center';
+    x.fillStyle = on ? C.urucum : tinta;
+    x.fillText(o.rotulo, W / 2, o.base);
+    if (on) {
+      const tw = x.measureText(o.rotulo).width, ly = o.base - tO * 0.33, r = tO * 0.22;
+      for (const sx of [-1, 1]) {
+        const cx = W / 2 + sx * (tw / 2 + tO * 0.75);
+        x.beginPath(); x.moveTo(cx, ly - r); x.lineTo(cx + r, ly); x.lineTo(cx, ly + r); x.lineTo(cx - r, ly); x.closePath();
+        x.fillStyle = C.urucum; x.fill(); x.lineWidth = 1; x.strokeStyle = tinta; x.stroke();
+      }
+      x.strokeStyle = C.urucum; x.lineWidth = Math.max(1.4, tO * 0.08); x.lineCap = 'round';
+      x.beginPath(); x.moveTo(W / 2 - tw / 2, o.base + tO * 0.28);
+      for (let k = 1; k <= 8; k++) x.lineTo(W / 2 - tw / 2 + tw * k / 8, o.base + tO * 0.28 + (k % 2 ? 0.9 : -0.6));
+      x.stroke(); x.lineCap = 'butt';
+    }
+  });
+
+  if (spec.rodape) {
+    x.font = `italic 400 ${Math.max(MIN, tS * 0.92)}px ${FELL}`; x.fillStyle = tinta; x.textAlign = 'center';
+    x.fillText(spec.rodape, W / 2, P.rodapeY);
+  }
 
   // vinheta de rodapé: filete com losango
   const vy = H - m * 1.05, vw = W * 0.22;
+  x.strokeStyle = tinta; x.fillStyle = tinta;
   x.lineWidth = 1; x.beginPath(); x.moveTo(W / 2 - vw, vy); x.lineTo(W / 2 - 6, vy); x.moveTo(W / 2 + 6, vy); x.lineTo(W / 2 + vw, vy); x.stroke();
   x.beginPath(); x.moveTo(W / 2, vy - 4); x.lineTo(W / 2 + 4, vy); x.lineTo(W / 2, vy + 4); x.lineTo(W / 2 - 4, vy); x.closePath(); x.fill();
 
+  // tinta sumindo (derrota por memória apagada): falhas por toda a folha, sem tocar no papel
+  if (spec.apagada) {
+    x.globalCompositeOperation = 'source-atop';
+    x.fillStyle = C.papel;
+    const r2 = makeRng(911);
+    for (let n = 0; n < W * H / 260; n++) {
+      x.globalAlpha = 0.2 + r2.next() * 0.5;
+      const w = 2 + r2.next() * W * 0.06, h = 1 + r2.next() * 3.5;
+      x.fillRect(r2.next() * W, m * 0.8 + r2.next() * (H - 1.6 * m), w, h);
+    }
+    x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+  }
+
   c.cssW = W; c.cssH = H;
-  return c;
+  return { img: c, plano: P };
 }
 
-export function criarFolheto({ titulo, subtitulo, xilo, largura, dpr = 1, seed = 3, periodo }) {
-  const folha = desenharFolha({ largura, titulo, subtitulo, xilo, dpr, seed });
-  const W = folha.cssW, H = folha.cssH, alca = Math.round(W * 0.13);
-  const T = periodo || (1.45 + 0.25 * Math.min(1, W / 400));   // período do pêndulo (s)
-  const w2 = (2 * Math.PI / T) ** 2, atrito = 1.25;
+// ---------------------------------------------------------------- pose (função pura do tempo)
+// Entrada: desce desde `queda` px acima, com um quique leve, em `entra` s. Depois balança.
+// Saída (a partir de `saida` s): 'cima' sobe de volta, 'lado' é puxado para o lado.
+const descida = u => {
+  if (u >= 1) return 1;
+  const c1 = 1.5, c3 = c1 + 1;
+  return 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2);
+};
+// Ângulo máximo do balanço para um impulso (rad/s): o pico do pêndulo amortecido mais a brisa.
+export const BRISA = 0.019;
+function picoDoPendulo(periodo) {
+  const om = 2 * Math.PI / periodo, z = 0.625, od = Math.sqrt(Math.max(0.01, om * om - z * z));
+  const ts = Math.atan(od / z) / od;
+  return { od, pico: Math.exp(-z * ts) * Math.sin(od * ts) / od };
+}
 
-  let th = 0, om = 0, t = 0;                    // ângulo, velocidade angular, relógio interno (s)
-  let fase = 'fora', t0 = 0, sentido = 1, dx = 0, dy = -1e4, alturaVaral = 0;
+export function pose(e, { queda, W, periodo = 1.6, entra = 0.55, saida = null, modo = 'cima', sai = 0.42, sentido = 1, impulso = 1 }) {
+  const om = 2 * Math.PI / periodo, z = 0.625, od = Math.sqrt(Math.max(0.01, om * om - z * z));
+  const t = Math.max(0, e);
+  // pêndulo amortecido que parte do prumo com um empurrão (impulso, em rad/s), mais uma brisa leve
+  let th = sentido * impulso / od * Math.exp(-z * t) * Math.sin(od * t);
+  th += 0.012 * Math.sin(t * 1.3) + 0.007 * Math.sin(t * 2.9 + 1);
+  let dy = -queda * (1 - descida(Math.min(1, t / entra))), dx = 0, visivel = e >= 0;
+  if (saida != null && e >= saida) {
+    const u = Math.min(1, (e - saida) / sai);
+    if (modo === 'lado') { dx = sentido * W * 2.5 * u * u; th -= sentido * 0.5 * u; }
+    else dy = -queda * u * u;
+    if (u >= 1) visivel = false;
+  }
+  return { th, dx, dy, visivel };
+}
 
-  const descida = u => {                        // 0 → 1 com um leve quique no fim
-    if (u >= 1) return 1;
-    const c1 = 1.5, c3 = c1 + 1;
-    return 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2);
+// ---------------------------------------------------------------- o folheto
+// cfg: spec da folha + { dpr, periodo }. As imagens saem na primeira vez em que são pedidas
+// (uma por opção selecionada) e ficam prontas.
+export function criarFolheto(cfg) {
+  const dpr = cfg.dpr || 1;
+  const imagens = new Map();
+  const folha = (sel = -1) => {
+    const k = cfg.opcoes && cfg.opcoes.length ? Math.max(0, Math.min(cfg.opcoes.length - 1, sel)) : -1;
+    if (!imagens.has(k)) imagens.set(k, desenharFolha(cfg, k, dpr));
+    return imagens.get(k);
   };
+  const primeira = folha(cfg.opcoes && cfg.opcoes.length ? 0 : -1);
+  const W = primeira.img.cssW, H = primeira.img.cssH, alca = Math.round(W * 0.13);
+  const periodo = cfg.periodo || (1.45 + 0.25 * Math.min(1, W / 400));
+  const pregador = { w: Math.max(5, W * 0.022), h: Math.max(12, W * 0.05) };
 
-  return {
-    largura: W, altura: H, alca, folha,
-    get fase() { return fase; },
-    get angulo() { return th; },
+  // estado só para o catálogo (entrar/sair/passo); o jogo usa pose(e) direto
+  let t = 0, t0 = 0, saidaT = null, modoSaida = 'cima', acima = 0, sentido = 1, dentro = false;
 
-    // Entra descendo desde acima do varal. `acima` = quanto há de espaço acima do varal (px).
-    entrar(acima = 0) {
-      fase = 'entrando'; t0 = t; alturaVaral = acima; dx = 0;
-      th = 0; om = 1.0 * sentido; sentido = -sentido;
+  const f = {
+    largura: W, altura: H, alca, pregador, periodo,
+    get folha() { return primeira.img; },
+    plano: primeira.plano,
+    // pose no instante e (s desde a entrada); queda padrão: desde acima do varal
+    // Maior impulso com que a folha, girando no pregador, não passa de `meia` px para cada lado.
+    impulsoQueCabe(meia, max = 0.6) {
+      const r = alca + H, lim = Math.max(0, meia - W / 2) / r;          // sen θ ≤ lim (conservador)
+      const th = Math.asin(Math.min(1, lim)) - BRISA - 0.002;
+      return Math.max(0, Math.min(max, th / picoDoPendulo(periodo).pico));
     },
-    sair(modo = 'cima') { if (fase === 'fora') return; fase = modo === 'lado' ? 'saindo-lado' : 'saindo-cima'; t0 = t; if (modo === 'lado') om -= 2.2; },
-
-    // Avança dt segundos (passos fixos de 1/240 s).
-    passo(dt) {
-      const h = 1 / 240;
-      for (let k = Math.max(1, Math.round(dt / h)); k > 0; k--) {
-        t += h;
-        const vento = 0.06 * Math.sin(t * 1.3) + 0.035 * Math.sin(t * 2.9 + 1);   // brisa: nunca fica parado
-        om += (-w2 * Math.sin(th) - atrito * om + vento) * h;
-        th += om * h;
-      }
-      const e = t - t0;
-      if (fase === 'entrando') {
-        const u = Math.min(1, e / 0.55);
-        dy = -(alturaVaral + H + alca + 20) * (1 - descida(u));
-        if (u >= 1) { fase = 'parado'; dy = 0; }
-      } else if (fase === 'saindo-cima') {
-        const u = Math.min(1, e / 0.42);
-        dy = -(alturaVaral + H + alca + 20) * u * u;
-        if (u >= 1) fase = 'fora';
-      } else if (fase === 'saindo-lado') {
-        const u = Math.min(1, e / 0.55);
-        dx = (W * 3) * u * u;
-        if (u >= 1) fase = 'fora';
-      }
+    pose(e, o = {}) {
+      return pose(e, { queda: o.queda ?? ((o.acima || 0) + H + alca + 20), W, periodo, entra: o.entra, saida: o.saida,
+        modo: o.modo, sai: o.sai, sentido: o.sentido ?? 1, impulso: o.impulso ?? 1 });
     },
-
-    // Desenha o barbante (de x0 a x1, na altura y) e o folheto preso no ponto px.
-    desenhar(ctx, { px, y, x0, x1 }) {
-      // varal: barbante que cede um pouco no pregador
-      const pregX = px + dx, ceder = fase === 'fora' ? 0 : Math.min(10, W * 0.02);
-      ctx.strokeStyle = C.tinta; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(x0, y);
-      if (pregX > x0 && pregX < x1 && fase !== 'saindo-lado' && fase !== 'fora') { ctx.lineTo(pregX, y + ceder); }
-      ctx.lineTo(x1, y); ctx.stroke();
-      if (fase === 'fora') return;
-
+    // Desenha o barbante (x0..x1 na altura y) e o folheto preso em px.
+    // o: { e, saida, modo, entra, sai, queda, sentido, sel, recorte, alfa, barbante }
+    desenhar(ctx, { px, y, x0, x1, ...o }) {
+      const e = o.e ?? (t - t0);
+      const ps = o.e == null ? (dentro ? f.pose(e, { acima, saida: saidaT, modo: modoSaida, sentido }) : { visivel: false, th: 0, dx: 0, dy: 0 })
+        : f.pose(e, o);
+      const pregX = px + ps.dx, ceder = ps.visivel ? Math.min(10, W * 0.02) : 0;
       ctx.save();
-      ctx.translate(pregX, y + ceder + dy);
-      ctx.rotate(th);
-      // alças de barbante até os furos da folha
-      const fy = alca + W * 0.075 * 0.28;
-      ctx.lineWidth = 1.2;
+      if (o.alfa != null) ctx.globalAlpha = o.alfa;
+      if (o.barbante !== false) {   // varal: barbante que cede um pouco no pregador
+        ctx.strokeStyle = C.tinta; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(x0, y);
+        if (ps.visivel && pregX > x0 && pregX < x1 && !ps.dx) ctx.lineTo(pregX, y + ceder);
+        ctx.lineTo(x1, y); ctx.stroke();
+      }
+      if (!ps.visivel) { ctx.restore(); return ps; }
+      const img = folha(o.sel ?? -1).img;
+      ctx.save();
+      if (o.recorte) { ctx.beginPath(); ctx.rect(x0 - W, y + ceder - 1, x1 - x0 + 2 * W, 1e5); ctx.clip(); }
+      ctx.translate(pregX, y + ceder + ps.dy);
+      ctx.rotate(ps.th);
+      const fy = alca + W * 0.075 * 0.28;   // alças de barbante até os furos da folha
+      ctx.strokeStyle = C.tinta; ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.moveTo(-W * 0.3, fy); ctx.lineTo(0, 0); ctx.lineTo(W * 0.3, fy); ctx.stroke();
-      ctx.drawImage(folha, -W / 2, alca, W, H);
+      ctx.drawImage(img, -W / 2, alca, W, H);
       ctx.restore();
       // pregador de madeira (fica preso no varal)
-      ctx.save();
-      ctx.translate(pregX, y + ceder + Math.min(0, dy));
+      ctx.translate(pregX, y + ceder + Math.min(0, o.recorte ? 0 : ps.dy));
       ctx.fillStyle = C.couro; ctx.strokeStyle = C.tinta; ctx.lineWidth = 1.2;
-      const pw = Math.max(5, W * 0.022), ph = Math.max(12, W * 0.05);
+      const pw = pregador.w, ph = pregador.h;
       ctx.beginPath(); ctx.rect(-pw / 2, -ph * 0.55, pw, ph); ctx.fill(); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(-pw / 2, -ph * 0.05); ctx.lineTo(pw / 2, -ph * 0.05); ctx.stroke();
       ctx.restore();
-    }
+      return ps;
+    },
+    // Ponto da tela → ponto da folha (px CSS, origem no canto de cima da folha), com a pose dada.
+    paraFolha(qx, qy, { px, y, ps }) {
+      const ceder = Math.min(10, W * 0.02);
+      const ox = px + ps.dx, oy = y + ceder + ps.dy;
+      const dx = qx - ox, dy = qy - oy, c = Math.cos(-ps.th), s = Math.sin(-ps.th);
+      return { x: dx * c - dy * s + W / 2, y: dx * s + dy * c - alca };
+    },
+    // Opção sob o ponto (ou -1).
+    opcaoEm(qx, qy, geo) {
+      const q = f.paraFolha(qx, qy, geo);
+      return primeira.plano.opcoes.findIndex(o => q.x >= o.x && q.x <= o.x + o.w && q.y >= o.y - o.h * 0.8 && q.y <= o.y + o.h * 0.4);
+    },
+    // Os quatro cantos da folha girada (para os testes de área).
+    cantos({ px, y, ps }) {
+      const ceder = Math.min(10, W * 0.02), c = Math.cos(ps.th), s = Math.sin(ps.th);
+      return [[-W / 2, alca], [W / 2, alca], [W / 2, alca + H], [-W / 2, alca + H]].map(([a, b]) =>
+        [px + ps.dx + a * c - b * s, y + ceder + ps.dy + a * s + b * c]);
+    },
+
+    // --- catálogo: relógio próprio ---
+    get fase() { return !dentro ? 'fora' : saidaT == null ? 'parado' : 'saindo'; },
+    get angulo() { return f.pose(t - t0, { acima, saida: saidaT, modo: modoSaida, sentido }).th; },
+    entrar(a = 0) { acima = a; t0 = t; saidaT = null; dentro = true; sentido = -sentido; },
+    sair(modo = 'cima') { if (!dentro) return; modoSaida = modo; saidaT = t - t0; },
+    passo(dt) { t += dt; }
   };
+  return f;
 }
