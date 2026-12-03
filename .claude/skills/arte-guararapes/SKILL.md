@@ -236,8 +236,8 @@ Como foi feito (etapa 4):
   - Nomes longos (como "Boqueirão dos Guararapes") quebram em duas linhas, em vez de ficar abaixo de 13 px.
   - Não roubam teclas.
 - **Menus** (decisão do autor):
-  - menu inicial: **Começar a batalha** e **Música: ligada/desligada**;
-  - pausa: **Continuar** e **Reiniciar**;
+  - menu inicial: **Começar a batalha**, **Apresentação** e **Música: ligada/desligada**;
+  - pausa: **Continuar**, **Reiniciar** e **Menu inicial** (o Menu inicial entrou depois da apresentação: antes, só terminando a partida se voltava ao menu);
   - telas finais: **Jogar de novo** e **Menu inicial**.
 
   Funcionam com ↑ ↓ (ou W S), Enter, Espaço e o mouse; o clique acerta a opção mesmo com a folha girada. A opção marcada fica em urucum, com losangos e um sublinhado entalhado.

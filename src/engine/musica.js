@@ -72,9 +72,11 @@ export function criarMusica({ novaFaixa, existe }) {
       else if (atual.paused && !atual.ended) tocar(atual);   // retoma do mesmo ponto; acabou, fica em silêncio
     },
 
-    // Volta ao menu: a faixa some no mesmo fade curto (não toca no menu).
+    // Volta ao menu: a faixa some no mesmo fade curto (não toca no menu). Vinda da pausa, a faixa
+    // já está calada: sai na hora (o fade a faria voltar a tocar por meio segundo).
     parar() {
-      if (atual) saindo.push({ faixa: atual, t: 0 });
+      if (atual && atual.paused) { parar(atual); if (atual.descartar) atual.descartar(); }
+      else if (atual) saindo.push({ faixa: atual, t: 0 });
       atual = null;
     },
 

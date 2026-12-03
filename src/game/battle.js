@@ -70,9 +70,10 @@ export function createGame({ seed = 1, lvq: lvqOn = true, events: fixedEvents = 
   }
 
   // Volta ao menu inicial depois de uma partida (só fluxo de tela: a próxima largada zera tudo).
+  // Volta ao menu inicial: das telas finais ou da partida pausada (nunca no meio do jogo andando).
   function toMenu() {
     const s = S();
-    if (s.mode !== 'over' && s.mode !== 'win') return;
+    if (s.mode !== 'over' && s.mode !== 'win' && !(s.paused && canPause())) return;
     g.state = freshState(s.seed);
     emit({ type: 'menu' });
   }

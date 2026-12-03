@@ -88,3 +88,24 @@ test('reiniciar zera tempo, pontos, combo, desgaste, rota e ameaças', () => {
   const fresh = createGame({ seed: 77 }); fresh.start(77);
   assert.equal(snap(g), snap(fresh));
 });
+
+test('menu inicial pela pausa: só com a partida pausada (largada ou combate), e a partida seguinte é a mesma', () => {
+  const g = playingGame(6);
+  advance(g, 8);
+  g.toMenu();
+  assert.equal(g.state.mode, 'play', 'saiu da partida sem pausa');
+  g.giveOrder((g.state.target + 1) % 3);   // no meio de uma ordem, com o limiar ligado
+  advance(g, 0.1, () => {});
+  g.togglePause();
+  g.toMenu();
+  assert.equal(g.state.mode, 'menu'); assert.equal(g.state.paused, false);
+  // a largada pausada também volta ao menu
+  const h = createGame({ seed: 9 });
+  h.start(9); h.update(0.4); h.togglePause(); h.toMenu();
+  assert.equal(h.state.mode, 'menu');
+  // a partida seguinte é igual a uma partida nova com a mesma semente
+  const nova = createGame({ seed: 6 });
+  g.start(31); nova.start(31);
+  advance(g, 40); advance(nova, 40);
+  assert.equal(snap(g), snap(nova));
+});

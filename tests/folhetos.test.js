@@ -194,12 +194,16 @@ test('menus pelo teclado: menu inicial, pausa e telas finais (setas, Enter e Esp
   // durante a partida, os menus não roubam teclas
   ate(g, () => g.state.mode === 'play');
   assert.equal(k('ArrowDown'), false); assert.equal(k('Enter'), false); assert.equal(k('Space'), false);
-  // pausa: Espaço continua; ↓ Enter reinicia
+  // pausa: Espaço continua; ↓ Enter reinicia; ↓ ↓ Enter volta ao menu inicial
   ate(g, () => g.state.t > 5);
   g.setPaused(true); assert.equal(qualMenu(g.state), 'pausa');
   k('Space'); assert.equal(g.state.paused, false);
   g.setPaused(true); k('KeyS'); assert.equal(g.state.pauseSel, 1); k('Enter');
   assert.equal(g.state.mode, 'intro'); assert.equal(g.state.paused, false);
+  ate(g, () => g.state.t > 5);
+  g.setPaused(true); k('ArrowDown'); k('ArrowDown'); assert.equal(g.state.pauseSel, 2); k('Enter');
+  assert.equal(g.state.mode, 'menu'); assert.equal(g.state.paused, false); assert.equal(qualMenu(g.state), 'menu');
+  k('Enter'); assert.equal(g.state.mode, 'intro');   // e o menu inicial funciona de novo
   // tela final: ↓ Enter volta ao menu inicial
   ate(g, () => g.state.mode === 'over' || g.state.mode === 'win');
   assert.equal(qualMenu(g.state), 'fim'); assert.equal(g.state.menuSel, 0);
@@ -209,7 +213,7 @@ test('menus pelo teclado: menu inicial, pausa e telas finais (setas, Enter e Esp
   k('Space'); assert.equal(g.state.mode, 'intro');
   ate(g, () => g.state.mode === 'over' || g.state.mode === 'win');
   k('Space'); assert.equal(g.state.mode, 'intro');
-  assert.deepEqual(log, ['musica', 'musica', 'comecar', 'continuar', 'reiniciar', 'menuInicial', 'comecar', 'jogarDeNovo']);
+  assert.deepEqual(log, ['musica', 'musica', 'comecar', 'continuar', 'reiniciar', 'menuInicial', 'comecar', 'menuInicial', 'comecar', 'jogarDeNovo']);
 });
 
 test('voltar ao menu não muda a partida seguinte: mesma semente, mesma partida', () => {

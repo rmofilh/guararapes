@@ -294,7 +294,7 @@ function specGrande(id, W, pr, g) {
   if (id === 'intro') return { ...base, xilo: pr.xilo['xilo-emboscada'], titulo: 'EMBOSCADA!', corTitulo: C.urucum,
     subtitulo: 'Boqueirão dos Guararapes · 1648', tamTitulo: tam(W, 0.17), seed: 7 };
   if (id === 'pausa') return { ...base, xilo: pr.xilo['xilo-tambor'], titulo: 'Pausa', subtitulo: 'a batalha está congelada',
-    opcoes: ['Continuar', 'Reiniciar'], rodape: 'P continua  ·  ↑ ↓ e Enter escolhem', seed: 9 };
+    opcoes: ['Continuar', 'Reiniciar', 'Menu inicial'], rodape: 'P continua  ·  ↑ ↓ e Enter escolhem', seed: 9 };
   // telas finais
   const win = g.mode === 'win', perda = LOSS[g.loss];
   const xilo = win ? pr.comp.lideres : g.loss === 'memoria' ? pr.xilo['xilo-pagina-apagada'] : pr.comp.falsa;

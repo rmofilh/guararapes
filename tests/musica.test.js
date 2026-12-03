@@ -106,6 +106,31 @@ test('música: reiniciar some com fade e a nova partida recomeça do início', a
   assert.ok(velha.paused && velha.volume === 0 && velha.descartada, 'a velha não sumiu');
 });
 
+test('música: menu inicial pela pausa sai calado; pela tela final, com fade', async () => {
+  const { g, trilha, criadas } = await montar();
+  g.start(11);
+  correr(g, trilha, criadas, 4);
+  const f = trilha.faixa;
+  g.setPaused(true);
+  quadro(g, trilha, criadas);
+  const ponto = f.currentTime, plays = f.plays;
+  g.toMenu(); trilha.parar();
+  assert.equal(g.state.mode, 'menu');
+  correr(g, trilha, criadas, 2, false);
+  assert.ok(f.paused && f.plays === plays && f.currentTime === ponto, 'voltou a tocar no menu');
+  assert.ok(f.descartada);
+  assert.equal(trilha.faixa, null);
+  // pela tela final (a faixa tocando): o fade de sempre
+  g.start(12);
+  while (g.state.mode === 'intro' || g.state.mode === 'play') quadro(g, trilha, criadas);
+  const h = trilha.faixa;
+  g.toMenu(); trilha.parar();
+  quadro(g, trilha, criadas, DT, false);
+  assert.ok(!h.paused && h.volume < SOM.musica, 'a faixa da tela final não está em fade');
+  correr(g, trilha, criadas, SOM.fadeMusica, false);
+  assert.ok(h.paused && h.descartada);
+});
+
 test('música: a tecla M desliga só a música', async () => {
   const { g, trilha, criadas } = await montar();
   g.start(11);
