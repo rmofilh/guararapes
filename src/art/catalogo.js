@@ -11,6 +11,8 @@ import { criarTropa } from './tropa.js';
 import { criarFolheto } from './folheto.js';
 import { numeroFixo } from './texto.js';
 import { computeLayout, soldierWidth, enemyWidth, artilleryWidth } from '../render/layout.js';
+import { carimbo } from '../render/arte.js';
+import { CENARIOS } from '../render/cenario.js';
 import { SIDE } from '../net/formations.js';
 
 const Q = new URLSearchParams(location.search);
@@ -77,7 +79,8 @@ async function canvasDeSprite(nome, largura, o = {}) {
 }
 
 const SPRITES = [...TERCOS.map(t => t.sprite), ...INIMIGOS.map(i => i.sprite), 'inimigo-mosqueteiro-mira', 'fumaca', 'poeira',
-  ...RETRATOS.map(r => r.sprite), ...CHAOS.map(c => c.sprite), 'xilo-emboscada'];
+  ...RETRATOS.map(r => r.sprite), ...CHAOS.map(c => c.sprite), 'xilo-emboscada',
+  ...Object.keys(CENARIOS).map(c => 'cenario-' + c)];
 
 // ---------------------------------------------------------------- Prancha I: paleta
 function montarPaleta() {
@@ -266,6 +269,99 @@ async function montarSilhueta() {
   g.appendChild(el('p', 'nota', 'Em cinza, quem separa os três terços é o contorno: aba larga com o cano da espingarda (Vidal), chapéu de copa com o braço e o facão erguidos (Henrique Dias), cabeça em cuia com o diadema e o arco (Camarão). Os inimigos: forquilha e mosquete cruzado, granada erguida com a bolsa, e o reparo largo com duas rodas. Todos com a textura e o contorno de papel do jogo.'));
 }
 
+// ---------------------------------------------------------------- Prancha X: cenários
+const NOMES_CEN = { boqueirao: 'Boqueirão', campo: 'Campo aberto', mata: 'Mata fechada', mangue: 'Mangue', recife: 'Chegada a Recife', mar: 'O mar (fim)' };
+const lum = (r, g, b) => { const f = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+const contrasteLum = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+export const resultadoCarimbos = {};   // lido pelas capturas: { '1366|campo|Perfeito': contraste }
+window.__carimbos = resultadoCarimbos;
+
+function emCinza(orig, w, h) {
+  const c = document.createElement('canvas'), x = tela(c, w, h);
+  const d = orig.getContext('2d').getImageData(0, 0, orig.width, orig.height);
+  for (let i = 0; i < d.data.length; i += 4) {
+    const y = 0.299 * d.data[i] + 0.587 * d.data[i + 1] + 0.114 * d.data[i + 2];
+    d.data[i] = d.data[i + 1] = d.data[i + 2] = y;
+  }
+  x.setTransform(1, 0, 0, 1, 0, 0); x.putImageData(d, 0, 0);
+  return c;
+}
+
+async function montarCenarios() {
+  const g = $('cenarios-grade'); g.innerHTML = '';
+  for (const [nome, W, H] of [['1366×768', 1366, 768], ['1920×1080', 1920, 1080]]) {
+    const L = computeLayout(W, H, DPR), fw = L.field.w, s = L.s;
+    const sw = larguraSoldado(H), ew = larguraInimigo(H, ''), aw = larguraInimigo(H, 'inimigo-artilharia');
+    const sec = el('div', 'cenario-res');
+    sec.appendChild(el('h3', null, `${nome} <span class="rotulo">campo de ${fw} px · soldado ${fmt(sw, 1)} px · inimigo ${fmt(ew, 1)} px</span>`));
+    const prep = [];
+    for (const t of TERCOS) prep.push(preparar(t.sprite, sw, DPR, acab(t.peles[1])));
+    for (const i of INIMIGOS) prep.push(preparar(i.sprite, i.sprite === 'inimigo-artilharia' ? aw : ew, DPR, acab(PELES.wic[1])));
+    await Promise.all(prep);
+    const notas = ['Perfeito', 'Bom', 'Erro'].map(gr => [gr, carimbo(gr, s, DPR)]);
+    for (const cen of Object.keys(CENARIOS)) {
+      const faixa = await preparar('cenario-' + cen, fw, DPR);
+      const h = Math.ceil(ew * proporcao('inimigo-mosqueteiro') + notas[0][1].cssH + 30 * s);
+      const cor = document.createElement('canvas'), x = tela(cor, fw, h);
+      x.drawImage(faixa, 0, Math.round(faixa.height * 0.13), faixa.width, Math.round(h * DPR), 0, 0, fw, h);
+      // faixa central: terços, inimigos (pés numa linha) e, embaixo, os carimbos
+      const c0 = fw * 0.27, c1 = fw * 0.73, base = ew * proporcao('inimigo-mosqueteiro') + 10 * s;
+      let cx = c0 + sw * 0.6;
+      for (const t of TERCOS) { sprite(x, t.sprite, t.peles[1], sw, cx - sw / 2, base); cx += sw * 1.25; }
+      cx += sw * 0.3;
+      for (const i of INIMIGOS) { const iw = i.sprite === 'inimigo-artilharia' ? aw : ew; sprite(x, i.sprite, PELES.wic[1], iw, cx, base); cx += iw + sw * 0.25; }
+      const linha = el('div', 'linha-cenario');
+      linha.appendChild(el('div', 'rotulo', NOMES_CEN[cen]));
+      // carimbos: contraste da tinta de cada um contra o chão logo atrás (medido antes de desenhar)
+      const larg = notas.reduce((a, [, im]) => a + im.cssW, 0), gap = Math.max(4, (c1 - c0 - larg) / 2);
+      let nx = c0 + Math.max(0, (c1 - c0 - larg - 2 * gap) / 2);
+      const ny = base + 6 * s, txt = [];
+      for (const [gr, im] of notas) {
+        const px = v => Math.round(v * DPR);
+        const fundoPx = x.getImageData(px(nx), px(ny), px(im.cssW), px(im.cssH)).data;
+        const cnv = document.createElement('canvas'); cnv.width = im.width; cnv.height = im.height;
+        const cx2 = cnv.getContext('2d'); cx2.drawImage(im, 0, 0);
+        const tp = cx2.getImageData(0, 0, im.width, im.height).data;
+        const alvo = { Perfeito: C.ocre, Bom: C.mata, Erro: C.urucum }[gr];
+        const ar = parseInt(alvo.slice(1, 3), 16), ag = parseInt(alvo.slice(3, 5), 16), ab = parseInt(alvo.slice(5, 7), 16);
+        let sf = 0, nf = 0;
+        for (let i = 0; i < tp.length && i < fundoPx.length; i += 4) {
+          if (tp[i + 3] > 200 && Math.abs(tp[i] - ar) + Math.abs(tp[i + 1] - ag) + Math.abs(tp[i + 2] - ab) < 30) {
+            sf += lum(fundoPx[i], fundoPx[i + 1], fundoPx[i + 2]); nf++;
+          }
+        }
+        const k = nf ? contrasteLum(lum(ar, ag, ab), sf / nf) : 0;
+        resultadoCarimbos[`${W}|${cen}|${gr}`] = +k.toFixed(2);
+        txt.push(`${gr} <b class="${k < 1.8 ? 'ruim' : ''}">${fmt(k, 1)}</b>`);
+        x.drawImage(im, nx, ny, im.cssW, im.cssH);
+        nx += im.cssW + gap;
+      }
+      linha.appendChild(cor);
+      linha.appendChild(emCinza(cor, fw, h));
+      linha.appendChild(el('div', 'contraste', txt.join('<br>')));
+      sec.appendChild(linha);
+    }
+    g.appendChild(sec);
+  }
+  // O "Perfeito" sobre o calçamento de Recife: antes e a opção escolhida pelo autor (c).
+  const H = 768, L = computeLayout(1366, H, DPR), s = L.s, fw = L.field.w;
+  const faixa = await preparar('cenario-recife', fw, DPR);
+  const ops = [['papel', 'antes: contorno de papel de 1 px'], ['', 'escolhida (c): contorno de tinta de 2 px + papel de 1 px']];
+  const sec = el('div', 'cenario-res');
+  sec.appendChild(el('h3', null, 'O “Perfeito” em Recife <span class="rotulo">1366×768, calçamento da rua (faixa central)</span>'));
+  const lin = el('div', 'opcoes-carimbo');
+  for (const [op, rot] of ops) {
+    const im = carimbo('Perfeito', s, DPR, op), w = Math.ceil(im.cssW + 40), h = Math.ceil(im.cssH + 24);
+    const c = document.createElement('canvas'), x = tela(c, w, h);
+    x.drawImage(faixa, Math.round(faixa.width * 0.4), Math.round(faixa.height * 0.2), Math.round(w * DPR), Math.round(h * DPR), 0, 0, w, h);
+    x.drawImage(im, (w - im.cssW) / 2, (h - im.cssH) / 2, im.cssW, im.cssH);
+    const cx = el('div', 'opcao'); cx.appendChild(c); cx.appendChild(el('div', 'rotulo', rot));
+    lin.appendChild(cx);
+  }
+  sec.appendChild(lin);
+  g.appendChild(sec);
+}
+
 // ---------------------------------------------------------------- Prancha VII: tropa
 let tropa = criarTropa({ seed: SEED });
 let campo = null, zoom = null;
@@ -403,6 +499,7 @@ async function montarTudo() {
   await Promise.all([montarTercos(), montarInimigos(), montarRetratos()]);
   await montarReal();
   await montarSilhueta();
+  await montarCenarios();
   await montarTropa();
   await montarFolheto();
 }

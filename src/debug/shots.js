@@ -3,13 +3,12 @@
 
 import { SEGMENTS } from '../game/route.js';
 import { isTypeKnown } from '../game/spawner.js';
-import { draw } from '../render/renderer.js';
-import { X } from '../render/ctx.js';
+import { draw, forcarPintura } from '../render/renderer.js';
 
 const DT = 1 / 60;
 
 // Jogador que acerta sempre: pede a formação da próxima ameaça logo após o impacto anterior.
-function perfect(g) {
+export function perfect(g) {
   const s = g.state;
   let th = null;
   for (const x of s.threats) if (!th || x.t1 < th.t1) th = x;
@@ -133,7 +132,7 @@ export function bancada(game, h, n = 300) {
     const t0 = performance.now();
     h.tick(DT);
     draw(game.state, game.net, h.view);
-    X.getImageData(0, 0, 1, 1);
+    forcarPintura(h.view);
     tempos.push(performance.now() - t0);
   }
   tempos.sort((a, b) => a - b);

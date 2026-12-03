@@ -202,12 +202,12 @@ function texturizar(c, u, seed) {
 }
 
 // 3. Contorno de papel: a silhueta em papel, deslocada em 8 direções, por baixo do sprite.
-export function contornar(c, p) {
+export function contornar(c, p, cor = C.papel) {
   const W = c.width, H = c.height;
   const s = makeCanvas(W, H), xs = s.getContext('2d');
   xs.drawImage(c, 0, 0);
   xs.globalCompositeOperation = 'source-in';
-  xs.fillStyle = C.papel; xs.fillRect(0, 0, W, H);
+  xs.fillStyle = cor; xs.fillRect(0, 0, W, H);
   const o = makeCanvas(W + 2 * p, H + 2 * p), xo = o.getContext('2d');
   for (const [dx, dy] of [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]) xo.drawImage(s, p + dx * p, p + dy * p);
   xo.drawImage(c, p, p);

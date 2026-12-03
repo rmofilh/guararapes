@@ -48,12 +48,14 @@ Capturas de tela: com o servidor no ar, `index.html#shot=<cena>&seed=<n>` monta 
 (`intro`, `boqueirao`, `campo`, `mata1`, `mangue`, `mata2`, `recife`, `pausa`, `falsa`, `memoria`,
 `formacao0`, `formacao1`, `formacao2`, `troca`, `schkoppe`, `evento-mercenarios`, `evento-sol`,
 `evento-fumaca`, `evento-schkoppe`, `erro` (mosqueteiros chegando à tropa em linha de tiro);
-`&fs=1` mostra o botão no estado de tela cheia). O tamanho da captura é o da janela do navegador.
+`&fs=1` mostra o botão no estado de tela cheia; `&qualidade=0..3` fixa o nível de qualidade). O tamanho da captura é o da janela do navegador.
+
+Qualidade automática: o jogo mede os próprios quadros e, se não der conta, desenha menos (nível 1: menos poeira e fumaça; 2: campo com 0,75 × os pixels; 3: soldados parados sem pulinhos). Nunca muda a partida. `#qualidade=N` na URL fixa o nível; no console, `__g.qualidade` mostra o nível atual, `__g.bancada(600)` mede o pior caso e `__g.ritmo(10)` mede o ritmo real do laço.
 As de referência estão em `docs/capturas/`.
 
 ## Catálogo de arte
 
-A estética segue a skill do projeto em `.claude/skills/arte-guararapes/` (cordel e xilogravura). Com o servidor no ar, o catálogo fica em <http://localhost:8080/catalogo.html>. Ele mostra a paleta, as fontes, os terços, os inimigos, os retratos, o tamanho real sobre cada chão, a tropa animada (teclas `A` `S` `D`), o folheto pendurado e o teste de silhueta.
+A estética segue a skill do projeto em `.claude/skills/arte-guararapes/` (cordel e xilogravura). Com o servidor no ar, o catálogo fica em <http://localhost:8080/catalogo.html>. Ele mostra a paleta, as fontes, os terços, os inimigos, os retratos, o tamanho real sobre cada chão, a tropa animada (teclas `A` `S` `D`), o folheto pendurado, o teste de silhueta e os cenários (silhueta e carimbos sobre cada chão).
 
 Os sprites são SVGs em `assets/sprites/`. Cada um é convertido uma vez em canvas por `src/art/sprites.js`, já com o acabamento de xilogravura: contorno irregular, goiva, grão, hachuras e contorno de papel. As fontes ficam em `assets/fonts/`.
 
@@ -61,8 +63,11 @@ No jogo (etapa 2), a tropa e os inimigos são esses sprites:
 - **Cada soldado é um neurônio.** O `hopfield.js` avisa cada atualização (`net.onUpdate`), e o soldado sai, entra ou gira para o terço da ordem ativa. A troca de formação aparece como uma onda, no ritmo da atualização assíncrona.
 - **Golpes:** os atingidos piscam e são arremessados. Há poeira e fumaça em espiral, e as notas aparecem como carimbos.
 
+No jogo (etapa 3), cada trecho tem o seu cenário (`src/render/cenario.js`, faixas geradas por `tools/arte-cenarios.py`), e os eventos têm o seu visual (`src/render/eventos.js`).
+
 Capturas:
-- jogo: `node tools/capturas-jogo.mjs http://localhost:8080`, com saída em `docs/capturas/estetica-2/`;
+- cenários, eventos e desempenho: `node tools/capturas-cenarios.mjs http://localhost:8080`, com saída em `docs/capturas/estetica-3/`;
+- jogo (tropa e inimigos): `node tools/capturas-jogo.mjs http://localhost:8080`, com saída em `docs/capturas/estetica-2/`;
 - catálogo da etapa 1: `node tools/capturas-catalogo.mjs http://localhost:8080`, com saída em `docs/capturas/estetica-1/`.
 
 As listas de verificação estão em `docs/estetica/`.
@@ -87,7 +92,7 @@ src/
     commander.js      Schkoppe: vetor de situação, exploração, escolha do tipo, lição aprendida
     events.js         eventos aleatórios: agenda com semente e efeitos por janela de tempo
   engine/           infraestrutura genérica
-    canvas.js         canvas da janela inteira (resolução real, DPR ≤ 1,5) e tela cheia
+    canvas.js         três camadas de canvas (painéis, campo, telas), resolução real (DPR ≤ 1,5), tela cheia
     input.js          teclado e mouse
     audio.js          sons sintetizados (Web Audio)
     random.js         gerador com semente (mulberry32): gauss, shuffle…
@@ -101,8 +106,11 @@ src/
     arte.js           sprites prontos para o tamanho atual (convertidos uma vez por tamanho)
     troop.js          a tropa: um soldado por neurônio, transições ligadas à rede, golpes
     effects.js        poeira, fumaça, lascas, carimbos das notas, tremor
+    cenario.js        chão de cada trecho no espaço da rota, transições, copas da mata
+    eventos.js        sol, fumaça, mercenários, flâmula de Schkoppe e caranguejos do mangue
+    qualidade.js      qualidade automática (níveis 0 a 3) e #qualidade=N
     field.js          campo central, inimigos de frente (marcha e ações), tropa
-    hud.js            blocos laterais: ordens, gráfico de m, energia, matriz W…
+    hud.js            blocos laterais: ordens, gráfico de m, energia, matriz W… (só redesenhados quando mudam)
     screens.js        menu, largada, pausa, vitória, derrotas
     renderer.js       monta o quadro
 tests/              suíte (node:test): rede, desgaste, impacto, fim de jogo, rota, pausa, desempenho, bots, layout, LVQ, eventos, desenho

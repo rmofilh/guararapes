@@ -161,7 +161,7 @@ Nos rótulos, use os nomes dos inimigos (mosqueteiros, granadeiros, artilharia).
 
 **Golpes e notas:**
 - **Golpe:** os soldados atingidos piscam e são arremessados. Poeira e fumaça em espirais de xilogravura no ponto de impacto, e tremor de tela no "Erro".
-- **Notas** (Perfeito, Bom, Erro) aparecem como **carimbos** entalhados que batem no campo e somem. São **só de tinta, sem fundo de papel** (Perfeito em ocre, Bom em mata, Erro em urucum), com o mesmo contorno de papel de 1 px dos soldados (decisão do autor, etapa 2).
+- **Notas** (Perfeito, Bom, Erro) aparecem como **carimbos** entalhados que batem no campo e somem. São **só de tinta, sem fundo de papel** (Perfeito em ocre, Bom em mata, Erro em urucum), decisão do autor na etapa 2. O contorno é de **tinta de 2 px, com o de papel de 1 px por fora**, em todos os chãos (decisão do autor, etapa 3): sem ele, o ocre do "Perfeito" some no calçamento claro de Recife.
 
 **Inimigos:**
 - marcham com balanço;
@@ -170,6 +170,24 @@ Nos rótulos, use os nomes dos inimigos (mosqueteiros, granadeiros, artilharia).
 - o canhão recua com fumaça.
 
 **Desempenho:** 60 quadros por segundo em PC modesto. Nada de filtros de canvas (blur, sombras). As texturas e hachuras são pré-desenhadas.
+
+Como o jogo se protege sozinho (etapa 3):
+- **Três camadas de canvas:**
+  - a **base**, com os painéis, onde cada bloco só é redesenhado quando muda o que ele mostra;
+  - o **campo**, redesenhado a todo quadro;
+  - as **telas**, por cima.
+
+  O tremor do golpe move as três pelo CSS, sem redesenhar nada.
+- **O que não muda é imagem pronta:** faixas de cenário, copas, molduras dos painéis e sprites.
+- **Qualidade automática** (`src/render/qualidade.js`). O jogo mede o trabalho de cada quadro e o intervalo entre quadros.
+  - **Desce um nível** se, em 2 s, o p95 passa de 14 ms ou mais de 10% dos quadros atrasam.
+  - **Sobe um nível** depois de 5 s folgados.
+  - **Os níveis:**
+    - **1:** menos lascas, poeira e fumaça;
+    - **2:** campo com 0,75 × os pixels, ampliado pela tela;
+    - **3:** os soldados parados só sobem e descem.
+  - `#qualidade=N` fixa o nível.
+  - A qualidade nunca toca na rede, nas regras, nos tempos nem no sorteio da partida.
 
 Referência de comportamento: `references/tropa-animada.html` (abra no navegador e use os botões). Ela é um **rascunho de direção**: a qualidade final deve superá-la.
 
@@ -202,6 +220,19 @@ A **apresentação embutida** (etapa futura) usará o mesmo folheto como slide.
 
 Os cenários são vistos de cima, com textura de xilogravura (hachuras, riscos de goiva) e rolagem contínua. Entre um trecho e outro há uma faixa de transição; nada muda de repente.
 
+Como foi feito (etapa 3):
+- **Faixas prontas:** cada cenário é uma faixa vertical que se repete sem emenda (`cenario-*.svg`, gerados por `tools/arte-cenarios.py`), convertida uma vez na largura do campo.
+- **Faixa central calma:** de 24% a 76% da largura, por baixo das pistas. Os elementos grandes (encostas, canaviais, troncos, raízes, casario) ficam só nos 24% de cada borda.
+- **O chão vive no espaço da rota:** o trecho sob a tropa é sempre o trecho das regras, e o próximo entra pelo alto antes de a tropa chegar nele.
+- **Velocidade do chão:** 60 px por unidade de distância (`SCROLL`, decisão do autor na etapa 3; era 34). O próximo trecho aparece no alto só ~10 unidades antes, e o chão continua bem mais lento que as ameaças. Para a mata não aparecer antes das copas, **acelere o chão; nunca ponha copas de enfeite**: a área coberta é só a da regra de visibilidade.
+- **Transição:** uma borda entalhada irregular, com um traço de goiva em tinta, fixa no chão.
+- **Mata:** as copas cobrem **exatamente** a área da folhagem de antes, porque a regra de visibilidade não pode mudar.
+- **Canavial:** cana vista de cima, com colmos retos e segmentados (nós em tinta) e folhas longas e finas caindo em arco para os lados. Nada de folhas em "V", que lembram pinheiral (decisão do autor, etapa 3).
+- **Recife:** o chão de Recife é escolhido pelo trecho (na rota, o terreno dele é `campo`).
+  - O centro é calmo como nos outros trechos: pedras pequenas de baixo contraste sob as pistas. O casario, a água do canal e os detalhes ficam nas bordas, e a ponte cruza a rua no mesmo tom (decisão do autor, etapa 3).
+  - Depois do fim da rota vem o mar, com navios e flâmula esquemáticos, aprovados assim.
+- **Linha de impacto:** tracejado de tinta com contorno de papel (decisão do autor, etapa 3).
+
 | Trecho | Cenário |
 |---|---|
 | Boqueirão | terra vermelha, capim seco, pedras; as encostas do morro estreitando o campo nas bordas |
@@ -212,9 +243,13 @@ Os cenários são vistos de cima, com textura de xilogravura (hachuras, riscos d
 
 **Eventos:**
 - **Sol escaldante:** um **sol de cordel** (raios triangulares) num canto do campo e uma luz quente sobre a cena.
-- **Fumaça de pólvora:** nuvens em espirais de xilogravura.
+  - O sol, em ocre e urucum e sem rosto, fica no canto de cima à esquerda, na margem, girando devagar.
+  - A luz quente é ocre chapado em *multiply*, com alfa baixo.
+- **Fumaça de pólvora:** nuvens em espirais de xilogravura e um véu leve de papel sombra, por baixo das ameaças. O vulto (tinta, com "?") aparece o tempo todo e o tipo só no fim, como a regra manda.
 - **Mercenários fogem:** alguns vultos holandeses correndo para fora do campo.
-- **Ordem de Schkoppe:** o folheto traz o retrato dele.
+  - São holandeses de perfil, com morrião, colete e faixa laranja, sem a arma.
+  - Saem em pares da beira das pistas e correm pela margem até sair do campo.
+- **Ordem de Schkoppe:** no campo, uma flâmula laranja discreta num mastro, no canto de cima à direita. O folheto traz o retrato dele (etapa 4).
 
 ## 10. Painéis laterais
 

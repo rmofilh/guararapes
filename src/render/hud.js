@@ -2,12 +2,15 @@
 // Esquerda: título, ordens, gráfico de m e "Como a rede funciona".
 // Direita: tempo e pontos, prontidão e ruído, energia, matriz W e memória.
 // Posições em múltiplos de L.k (escala das laterais).
+// Na camada base (engine/canvas.js), cada bloco só é redesenhado quando muda o que ele mostra: a
+// "entrada" de cada bloco reúne esses valores, já arredondados como aparecem na tela, e o desenho
+// do bloco só usa o que está nela (ou o que ela resume, como o histórico dos gráficos).
 
-import { X, makeCanvas } from './ctx.js';
+import { X, makeCanvas, setContext } from './ctx.js';
 import { KEY_LABELS } from '../engine/input.js';
 import { DUR, GRADE } from '../config.js';
 import { K, f, fmt } from './theme.js';
-import { frame, text, bar, miniPattern, setBlock } from './primitives.js';
+import { frame, text, bar, miniPattern, setBlock, textHook } from './primitives.js';
 import { fx } from './effects.js';
 import { N, NAMES, FORMATIONS, LEADERS, ENEMIES } from '../net/formations.js';
 import { EVENTS } from '../game/events.js';
@@ -65,7 +68,8 @@ function drawOrders(b, k, game, ms) {
     const cy = top + i * (ch + gap), y = cy + (ch - CARD * k) / 2, active = game.target === i;
     X.fillStyle = active ? K.paper : 'rgba(239,231,212,0.5)'; X.fillRect(cx, cy, cw, ch);
     X.strokeStyle = active ? K.red : K.faint; X.lineWidth = active ? 2 : 1; X.strokeRect(cx, cy, cw, ch); X.lineWidth = 1;
-    if (fx.orderFlash[i] > 0) { X.fillStyle = `rgba(176,128,42,${fx.orderFlash[i] * 0.25})`; X.fillRect(cx, cy, cw, ch); }
+    const fl = q(fx.orderFlash[i], 20);
+    if (fl > 0) { X.fillStyle = `rgba(176,128,42,${fl * 0.25})`; X.fillRect(cx, cy, cw, ch); }
     X.strokeStyle = K.ink; X.strokeRect(cx + 10 * k + 0.5, y + 12 * k + 0.5, 26 * k, 26 * k);
     text(KEY_LABELS[i], cx + 23 * k, y + 31 * k, f(16 * k, 700), K.ink, 'center');
     miniPattern(i, cx + 44 * k, y + 10 * k, 5.4 * k);
@@ -193,7 +197,7 @@ function drawWeights(b, k, game, net) {
   const S = Math.max(40, Math.floor(Math.max(side, below)));
   X.imageSmoothingEnabled = false; X.drawImage(wImage(net), mx, my, S, S); X.imageSmoothingEnabled = true;
   X.strokeStyle = K.line; X.strokeRect(mx + 0.5, my + 0.5, S - 1, S - 1);
-  const integ = net.integrity(), ex = b.x + b.w - 14 * k;
+  const integ = q(net.integrity(), 1000), ex = b.x + b.w - 14 * k;
   const legend = (sx, y0, w) => {
     text('vermelho: peso positivo', sx, y0 + 12 * k, f(12 * k, 400, true), K.red);
     text('azul: peso negativo', sx, y0 + 30 * k, f(12 * k, 400, true), K.blue);
@@ -235,10 +239,11 @@ function wrap(s, width, max = 2) {
 function drawSchkoppe(b, k, game) {
   header(b, k, 'Sigismund von Schkoppe · rede LVQ');
   const x = b.x + 14 * k, w = b.w - 28 * k;
-  game.lvqConf.forEach((c, i) => {
+  const conf = game.lvqConf.map(c => q(c, 100));
+  conf.forEach((c, i) => {
     const y = b.y + 40 * k + i * 18 * k;
     text(ENEMIES[i], x, y, f(12 * k, 400), K.blue);
-    bar(x + 92 * k, y - 8 * k, w - 92 * k - 44 * k, 8 * k, c, i === game.lvqConf.indexOf(Math.max(...game.lvqConf)) ? K.blue : K.soft);
+    bar(x + 92 * k, y - 8 * k, w - 92 * k - 44 * k, 8 * k, c, i === conf.indexOf(Math.max(...conf)) ? K.blue : K.soft);
     text(`${Math.round(c * 100)}%`, x + w, y, f(12 * k, 400), K.ink, 'right');
   });
   text(`exploração ${Math.round(game.explore * 100)}% · confiança na situação de agora`, x, b.y + 96 * k, f(11.5 * k, 400, true), K.soft);
@@ -264,13 +269,72 @@ const BLOCKS = {
   weights: (b, k, g, n) => drawWeights(b, k, g, n)
 };
 
-export function drawHud(L, game, net, view) {
-  const ms = [net.overlap(0), net.overlap(1), net.overlap(2)];
-  for (const b of [...Object.values(L.left), ...Object.values(L.right)]) {
-    frame(b.x, b.y, b.w, b.h);
-    setBlock(b);
-    BLOCKS[b.id](b, L.k, game, net, ms);
-    setBlock(null);
+const q = (x, d) => Math.round(x * d) / d;
+const ultimo = a => (a.length ? a[a.length - 1] : '');
+const primeiro = a => (a.length ? a[0] : '');
+
+// Entrada de cada bloco: tudo o que ele mostra. Mesma entrada → mesmo desenho.
+const ENTRADA = {
+  title: () => [],
+  help: () => [],
+  schkoppe: g => {
+    const ev = g.event;
+    return [...g.lvqConf.map(c => q(c, 100)), Math.round(g.explore * 100), g.lesson, ev ? `${ev.kind}:${Math.max(0, Math.ceil(ev.end - g.t))}` : ''];
+  },
+  orders: (g, n, ms) => [g.target, ...ms, ...fx.orderFlash.map(x => q(x, 20))],
+  mgraph: g => [g.target, g.mHistory.length, primeiro(g.mHistory), ultimo(g.mHistory)],
+  clock: (g, n, ms, view) => [Math.floor(Math.max(0, DUR - g.t)), g.score, g.combo, !!view.fullscreen],
+  ready: (g, n, ms) => [g.target, ...ms, n.biasActive, n.isStable()],
+  energy: g => [g.history.length, primeiro(g.history), ultimo(g.history)],
+  weights: (g, n) => [n.weightsVersion, q(n.integrity(), 1000), g.stats.p, g.stats.b, g.stats.e, g.best]
+};
+
+// Moldura (fundo e filetes) de cada tamanho de bloco, pronta numa imagem.
+const molduras = new Map();
+function moldura(b, dpr) {
+  const key = `${b.w}x${b.h}@${dpr}`;
+  let img = molduras.get(key);
+  if (!img) {
+    img = makeCanvas(Math.ceil(b.w * dpr), Math.ceil(b.h * dpr));
+    const antes = X, c = img.getContext('2d');
+    setContext(c); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    frame(0, 0, b.w, b.h);
+    setContext(antes);
+    if (molduras.size > 64) molduras.clear();
+    molduras.set(key, img);
   }
-  drawFsButton(L, view);
+  X.drawImage(img, b.x, b.y, img.width / dpr, img.height / dpr);
+}
+
+const overlaps = net => [0, 1, 2].map(i => q(net.overlap(i), 100));
+
+// Desenha um bloco inteiro (moldura + conteúdo). Exportado para os testes.
+export function desenharBloco(b, L, game, net, view, ms = overlaps(net)) {
+  moldura(b, L.DPR);
+  setBlock(b);
+  BLOCKS[b.id](b, L.k, game, net, ms);
+  setBlock(null);
+  if (b.id === 'clock') drawFsButton(L, view);
+}
+export const entradaDoBloco = (b, game, net, view, ms = overlaps(net)) => ENTRADA[b.id](game, net, ms, view).join('|');
+
+let hudChave = null;
+const assinaturas = new Map();
+export function invalidarHud() { hudChave = null; }
+
+// cache = true (camada base): só os blocos cuja entrada mudou; false: tudo, todo quadro.
+export function drawHud(L, game, net, view, cache = false) {
+  const ms = overlaps(net);
+  const chave = `${L.W}x${L.H}@${L.DPR}#${view.geracao || 0}`;
+  if (cache && hudChave !== chave) {
+    X.fillStyle = K.bg; X.fillRect(0, 0, L.W, L.H);
+    assinaturas.clear(); hudChave = chave;
+  }
+  const tudo = !cache || !!textHook.fn;   // com o gancho dos testes ligado, tudo é redesenhado
+  for (const b of [...Object.values(L.left), ...Object.values(L.right)]) {
+    const sig = entradaDoBloco(b, game, net, view, ms);
+    if (!tudo && assinaturas.get(b.id) === sig) continue;
+    assinaturas.set(b.id, sig);
+    desenharBloco(b, L, game, net, view, ms);
+  }
 }

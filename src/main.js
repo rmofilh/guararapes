@@ -14,7 +14,8 @@ import { carregarArte, prepararArte, FELL } from './render/arte.js';
 import { draw } from './render/renderer.js';
 import { computeLayout, toOverlay } from './render/layout.js';
 import { PAUSE_BTNS } from './render/screens.js';
-import { runShot, bancada } from './debug/shots.js';
+import { runShot, bancada, perfect } from './debug/shots.js';
+import { qualidade, qualidadeDaUrl, criarMonitor } from './render/qualidade.js';
 
 const game = createGame({ seed: freshSeed() });
 const net = game.net;
@@ -81,6 +82,7 @@ bindInput({
 });
 
 let frozen = false;   // usado pelas capturas de tela
+let antesDoQuadro = null;   // depuração: jogador automático durante a medição de ritmo
 function tick(dt) {
   dt = Math.min(dt, 0.05);
   if (layout().tooSmall) game.setPaused(true);   // janela pequena demais: espera aumentar
@@ -89,13 +91,19 @@ function tick(dt) {
   if (!game.state.paused) updateEffects(dt, net.v, game.state);
 }
 
+// Qualidade automática: mede o trabalho de cada quadro e o intervalo entre quadros (só desenho).
+const monitor = criarMonitor();
 let last = performance.now();
 function loop(now) {
+  const t0 = performance.now();
+  if (antesDoQuadro) antesDoQuadro(now);
   if (!frozen) tick((now - last) / 1000);
-  last = now;
   draw(game.state, net, view);
+  if (!frozen) monitor.amostra(performance.now() - t0, now - last, now / 1000);
+  last = now;
   requestAnimationFrame(loop);
 }
+qualidadeDaUrl(location.hash);
 
 // Antes do primeiro quadro: fontes locais e sprites convertidos para o tamanho atual.
 await Promise.all([document.fonts.load(`400 24px ${FELL}`), document.fonts.load(`italic 400 24px ${FELL}`)]);
@@ -116,11 +124,30 @@ window.__g = {
   DMG, WEAR, game, net, P: PATTERNS, tick,
   get state() { return game.state; },
   get L() { return layout(); },
+  qualidade,
   giveOrder: k => game.giveOrder(k),
   resetGame: newBattle,
   overlap: k => net.overlap(k),
   memoryIntegrity: () => net.integrity(),
   updateOne: () => net.step(),
   bancada: n => bancada(game, { tick, drainEvents, view }, n),
-  draw: () => draw(game.state, net, view)
+  draw: () => draw(game.state, net, view),
+  // Ritmo real do laço (depuração): solta a cena congelada por `seg` segundos com o jogador
+  // automático e mede os intervalos entre quadros e o trabalho de cada quadro.
+  ritmo: seg => new Promise(ok => {
+    const iv = [], fim = performance.now() + seg * 1000;
+    let ant = null;
+    frozen = false; last = performance.now();
+    antesDoQuadro = now => {
+      if (game.state.mode === 'play') perfect(game);
+      if (ant != null) iv.push(now - ant);
+      ant = now;
+      if (now >= fim) {
+        antesDoQuadro = null; frozen = true;
+        const o = iv.slice().sort((a, b) => a - b), normal = o[Math.floor(o.length * 0.1)];
+        ok({ quadros: iv.length, mediana: o[o.length >> 1], p95: o[Math.floor(o.length * 0.95)],
+          perdidos: iv.filter(x => x > 1.5 * normal).length / iv.length, nivel: qualidade.nivel });
+      }
+    };
+  })
 };

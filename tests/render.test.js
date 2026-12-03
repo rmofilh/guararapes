@@ -55,8 +55,9 @@ test('sprites: cada tamanho é convertido uma vez só, mesmo com pedidos simult�
   const [a, b] = await Promise.all([prepararArte(L), prepararArte(L)]);
   assert.equal(a, b);
   // 3 terços × 4 tons × (cabelo normal, grisalho) + 3 piscas + 4 quadros de inimigo × 3 tons
-  // + fumaça + poeira + 3 carimbos
-  assert.equal(conversoes() - n0, 24 + 3 + 12 + 2 + 3);
+  // + fumaça + poeira + 3 carimbos + caranguejo (2) + fugitivo (2) + sol + flâmula + nuvem
+  // + 6 faixas de cenário + copas + franja das copas
+  assert.equal(conversoes() - n0, 24 + 3 + 12 + 2 + 3 + 7 + 8);
   const n1 = conversoes();
   await prepararArte(L);
   assert.equal(conversoes(), n1, 'pedir de novo não converte');

@@ -1,2 +1,8 @@
 html, body { margin: 0; height: 100%; background: #E7DDC6; overflow: hidden; }
 canvas { display: block; }
+/* Três camadas: base (painéis, só redesenhados quando mudam), campo (todo quadro) e telas por cima.
+   O tremor do golpe move o palco inteiro (só o compositor trabalha). */
+#palco { position: fixed; left: 0; top: 0; width: 100%; height: 100%; }
+#palco canvas { position: absolute; left: 0; top: 0; }
+#campo, #tela { pointer-events: none; }
+#tela { display: none; }

@@ -20,6 +20,7 @@ import { X } from './ctx.js';
 import { pintar } from '../art/sprites.js';
 import { DUR, PES, quadros, easeIn, easeOut, clamp01, SAI, ENTRA, GIRO_1, GIRO_2 } from '../art/tropa.js';
 import { pacoteArte } from './arte.js';
+import { tropaSimples } from './qualidade.js';
 
 const PISCA = 150, VOO = 700;   // ms: pisca do atingido e voo do arremesso
 const GRISALHOS = 12;           // de 100 soldados (~12%), a mesma proporção nos três terços
@@ -137,6 +138,7 @@ export const tropa = {
     }
     if (!pk) return;
 
+    const simples = tropaSimples();
     for (const s of sold) {   // fileiras de cima primeiro: as de baixo ficam por cima (profundidade)
       const a = s.anim;
       let k = s.k, vis = s.on, dy = 0, sx = 1, sy = 1, alfa = 1;
@@ -152,14 +154,15 @@ export const tropa = {
       }
       if (!vis || alfa <= 0.01) continue;
       // balanço parado: 1 a 3 px, ±3°, no ritmo próprio do soldado; pulinho por cima
+      // (qualidade nível 3: o soldado parado só sobe e desce, sem inclinação nem pulinho)
       const u = ((relogio / s.periodo) + s.fase) % 1, w = 2 * Math.PI * u;
       dy += -s.amp * esc * (1 - Math.cos(w)) / 2;
-      const rot = (3 * Math.PI / 180) * Math.sin(w + 0.6);
-      if (s.pulo) { const p = (relogio - s.pulo.t0) / DUR.pulo; if (p >= 0 && p < 1) dy -= s.pulo.h * esc * Math.sin(Math.PI * Math.pow(p, 0.8)); }
+      const rot = simples ? 0 : (3 * Math.PI / 180) * Math.sin(w + 0.6);
+      if (s.pulo && !simples) { const p = (relogio - s.pulo.t0) / DUR.pulo; if (p >= 0 && p < 1) dy -= s.pulo.h * esc * Math.sin(Math.PI * Math.pow(p, 0.8)); }
       const img = pk.sold[k][s.tom][s.gris ? 1 : 0];
       X.save();
       X.translate(cx(s.c), pe(s.r) + dy);
-      X.rotate(rot);
+      if (rot) X.rotate(rot);
       if (sx !== 1 || sy !== 1) X.scale(Math.max(0.001, sx), sy);
       if (alfa < 1) X.globalAlpha = alfa;
       pintar(X, img, -sw / 2, -sw * (img.h0 / img.w0) * PES, sw);

@@ -6,6 +6,7 @@ import { fxRng } from '../engine/random.js';
 import { tropa, ruidoDe } from './troop.js';
 import { pacoteArte } from './arte.js';
 import { pintar } from '../art/sprites.js';
+import { menosEfeitos } from './qualidade.js';
 
 export const fx = {
   orderFlash: [0, 0, 0],        // brilho do cartão da ordem dada
@@ -31,20 +32,21 @@ export function impactFx(L, col, row, grade, hit) {
   const { troop, s, field } = L;
   const [x, y] = impactPoint(L, col, row);
   if (grade === 'Erro') fx.shake = 9 * s;
+  const menos = menosEfeitos();   // qualidade nível 1+: metade das lascas, poeira e fumaça
   // poeira (sempre) e fumaça (no Erro), crescendo e sumindo
-  const nP = hit ? 5 : 3;
+  const nP = menos ? (hit ? 3 : 2) : (hit ? 5 : 3);
   for (let k = 0; k < nP; k++) {
     const a = -Math.PI * (0.1 + 0.8 * fxRng.next());
     fx.puffs.push({ kind: 'poeira', x: x + (fxRng.next() - 0.5) * 18 * s, y: y + (fxRng.next() - 0.3) * 10 * s,
       vx: Math.cos(a) * 26 * s, vy: Math.sin(a) * 18 * s, rot: (fxRng.next() - 0.5) * 0.6, s0: 0.45 + fxRng.next() * 0.25,
       grow: 0.7, life: 0.75 + fxRng.next() * 0.25, age: 0 });
   }
-  if (grade === 'Erro') for (let k = 0; k < 2; k++) {
+  if (grade === 'Erro') for (let k = 0; k < (menos ? 1 : 2); k++) {
     fx.puffs.push({ kind: 'fumaca', x: x + (k - 0.5) * 22 * s, y: y - 6 * s, vx: (k - 0.5) * 14 * s, vy: -22 * s,
       rot: (fxRng.next() - 0.5) * 0.4, s0: 0.5, grow: 0.8, life: 1.0, age: 0 });
   }
   // lascas de tinta e terra
-  for (let k = 0; k < (hit ? 14 : 6); k++) {
+  for (let k = 0; k < (menos ? (hit ? 7 : 3) : (hit ? 14 : 6)); k++) {
     const a = -Math.PI * fxRng.next(), sp = (60 + fxRng.next() * 200) * s;
     fx.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: 420 * s, size: (2 + fxRng.next() * 2.5) * s,
       rot: fxRng.next() * 6, life: 0.5 + fxRng.next() * 0.4, c: hit ? (fxRng.next() < 0.6 ? K.ink : '#A4532F') : '#A4532F' });

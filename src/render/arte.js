@@ -7,9 +7,12 @@ import { TERCOS, INIMIGOS, PELES, GRISALHO, C } from '../art/paleta.js';
 import { carregarSprites, preparar, fabricar, contornar, ACABADO } from '../art/sprites.js';
 import { makeRng } from '../engine/random.js';
 import { makeCanvas } from './ctx.js';
+import { SPRITES_CENARIO, prepararCenarios } from './cenario.js';
+import { pecas } from './eventos.js';
 
 export const SPRITES_JOGO = [
-  ...TERCOS.map(t => t.sprite), ...INIMIGOS.map(i => i.sprite), 'inimigo-mosqueteiro-mira', 'fumaca', 'poeira'
+  ...TERCOS.map(t => t.sprite), ...INIMIGOS.map(i => i.sprite), 'inimigo-mosqueteiro-mira', 'fumaca', 'poeira',
+  'caranguejo-1', 'caranguejo-2', 'sol', 'fugitivo-1', 'fugitivo-2', 'marca-schkoppe', ...SPRITES_CENARIO
 ];
 export const FELL = '"IM Fell English", Georgia, serif';
 
@@ -20,7 +23,7 @@ const pacotes = new Map();   // chave → pacote pronto
 const preparando = new Map();
 let ultimo = null;
 
-const chaveDe = L => `${L.troop.soldierW.toFixed(2)}|${L.DPR}|${L.s.toFixed(3)}`;
+const chaveDe = L => `${L.troop.soldierW.toFixed(2)}|${L.DPR}|${L.s.toFixed(3)}|${L.field.w}`;
 
 // Prepara (ou devolve) o pacote do tamanho de L.
 export function prepararArte(L) {
@@ -54,23 +57,35 @@ async function montar(L, k) {
   }
   const fumaca = preparar('fumaca', 2.2 * sw, DPR, { textura: true });
   const poeira = preparar('poeira', 1.6 * sw, DPR, { textura: true });
+  // peças do cenário e dos eventos (tamanhos em eventos.js: pecas)
+  const P = pecas(L);
+  const caranguejo = [1, 2].map(q => preparar('caranguejo-' + q, P.caranguejo, DPR, ACABADO));
+  const fugitivo = [1, 2].map(q => preparar('fugitivo-' + q, P.fugitivo, DPR, ACABADO));
+  const sol = preparar('sol', P.sol, DPR, { textura: true });
+  const marca = preparar('marca-schkoppe', P.marca, DPR, ACABADO);
+  const nuvem = preparar('fumaca', P.nuvem, DPR, { textura: true });
   const all = x => Promise.all(x);
+  await prepararCenarios(L);   // as faixas de chão na densidade da tela (o nível 2 prepara a sua quando precisa)
   return {
     key: k, soldierW: sw, enemyW: T.enemyW, artilleryW: T.artilleryW,
     sold: await all(vel.map(tons => all(tons.map(all)))),
     pisca: await all(pisca),
     ini: Object.fromEntries(await all(Object.entries(ini).map(async ([n, v]) => [n, await all(v)]))),
     fumaca: await fumaca, poeira: await poeira,
+    caranguejo: await all(caranguejo), fugitivo: await all(fugitivo), sol: await sol, marca: await marca, nuvem: await nuvem,
     carimbo: Object.fromEntries(['Perfeito', 'Bom', 'Erro'].map(g => [g, carimbo(g, L.s, DPR)]))
   };
 }
 
 // ---------- Carimbos das notas ----------
 // Carimbo entalhado, só de tinta (decisão do autor): borda dupla irregular, nome em IM Fell e tinta
-// gasta (falhas), com o mesmo contorno de papel de 1 px dos soldados para ler sobre qualquer chão.
+// gasta (falhas). Contorno de tinta de 2 px e, por fora, o de papel de 1 px (decisão do autor,
+// etapa 3: lê em todos os chãos, inclusive no calçamento claro de Recife).
+// opcao (só para comparar no catálogo; o jogo usa ''): 'papel' só o papel de 1 px (etapa 2),
+// 'grosso' papel de 3 px, 'fundo' fundo de papel.
 const COR_NOTA = { Perfeito: C.ocre, Bom: C.mata, Erro: C.urucum };
-function carimbo(grade, s, dpr) {
-  return fabricar(`carimbo|${grade}|${s.toFixed(3)}|${dpr}`, () => {
+export function carimbo(grade, s, dpr, opcao = '') {
+  return fabricar(`carimbo|${grade}|${s.toFixed(3)}|${dpr}${opcao ? '|' + opcao : ''}`, () => {
     const fs = Math.max(15, 23 * s), font = `400 ${fs}px ${FELL}`;
     const m0 = makeCanvas(1, 1).getContext('2d'); m0.font = font;
     const tw = m0.measureText(grade).width;
@@ -96,7 +111,14 @@ function carimbo(grade, s, dpr) {
       x.beginPath(); x.arc(p + rng.next() * w, p + rng.next() * h, 0.4 + rng.next() * 1.1 * s, 0, Math.PI * 2); x.fill();
     }
     x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
-    const q = Math.max(1, Math.round(dpr)), o = contornar(c, q);
+    if (opcao === 'fundo') {
+      x.globalAlpha = 0.9; x.globalCompositeOperation = 'destination-over';
+      x.fillStyle = C.papel; x.fillRect(p + 1, p + 1, w - 2, h - 2);
+      x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+    }
+    const q = Math.max(1, Math.round(dpr));
+    const o = opcao === 'grosso' ? contornar(c, 3 * q) : opcao === 'papel' || opcao === 'fundo' ? contornar(c, q)
+      : contornar(contornar(c, 2 * q, C.tinta), q);
     Object.assign(o, { cssW: o.width / dpr, cssH: o.height / dpr });
     return o;
   });

@@ -1,7 +1,7 @@
 // Campo central: rota até Recife, terreno rolando, ameaças descendo e a tropa (o estado da rede).
 // Tudo vem do layout (L): o campo ocupa a altura toda da janela.
 
-import { X, makeCanvas } from './ctx.js';
+import { X } from './ctx.js';
 import { K, f } from './theme.js';
 import { text, setBlock } from './primitives.js';
 import { drawPuffs, drawStamps } from './effects.js';
@@ -11,93 +11,11 @@ import { pacoteArte } from './arte.js';
 import { pintar } from '../art/sprites.js';
 import { INIMIGOS, C } from '../art/paleta.js';
 import { SEGMENTS, segmentAt, distanceAt } from '../game/route.js';
-import { isVisible, isTypeKnown, travelTime, visibleWindow } from '../game/spawner.js';
+import { isVisible, isTypeKnown } from '../game/spawner.js';
 import { EVENTS } from '../game/events.js';
-
-const SCROLL = 34;   // pixels de cenário por unidade de distância (na escala s = 1)
-
-// Terreno: curvas de nível num ladrilho que se repete na vertical,
-// redesenhado na largura real do campo para as linhas ficarem nítidas.
-const BASE_W = 460, BASE_H = 620;
-let terrain = null;
-function terrainFor(w, DPR) {
-  if (terrain && terrain.w === w && terrain.DPR === DPR) return terrain;
-  const z = w / BASE_W, th = BASE_H * z;
-  const c = makeCanvas(Math.max(1, Math.round(w * DPR)), Math.max(1, Math.round(th * DPR)));
-  const t = c.getContext('2d');
-  t.setTransform(DPR * z, 0, 0, DPR * z, 0, 0);
-  t.strokeStyle = 'rgba(110,97,80,0.22)'; t.lineWidth = 1 / z;
-  const hills = [[90, 120, 1.0], [370, 210, 0.8], [160, 390, 0.6], [330, 520, 0.7]];
-  for (const [hx, hy, s] of hills) for (const dy of [-BASE_H, 0, BASE_H]) for (let r = 18; r < 170 * s; r += 13) {
-    t.beginPath();
-    for (let a = 0; a <= Math.PI * 2 + 0.01; a += 0.12) {
-      const rr = r * (1 + 0.12 * Math.sin(a * 3 + hx) + 0.06 * Math.sin(a * 5 + hy));
-      const px = hx + Math.cos(a) * rr * 1.25, py = hy + dy + Math.sin(a) * rr * 0.8;
-      a === 0 ? t.moveTo(px, py) : t.lineTo(px, py);
-    }
-    t.stroke();
-  }
-  terrain = { c, w, th, DPR };
-  return terrain;
-}
-
-// Ritmo de entrada/saída de um trecho (0..1), para os efeitos do terreno aparecerem suaves.
-function presence(t, terrainId) {
-  let a = 0;
-  for (const s of SEGMENTS) if (s.terrain === terrainId) {
-    const k = Math.min(t - s.from + 0.6, s.to - t + 0.6) / 0.6;
-    a = Math.max(a, Math.max(0, Math.min(1, k)));
-  }
-  return a;
-}
-
-function drawTerrain(L, scroll) {
-  const { field } = L, tr = terrainFor(field.w, L.DPR);
-  let y = field.y + (scroll % tr.th) - tr.th;
-  for (; y < field.y + field.h; y += tr.th) X.drawImage(tr.c, field.x, y, tr.w, tr.th);
-}
-
-// Mangue: lâminas de lama e água rasa correndo com o cenário.
-function drawMangue(L, scroll, a) {
-  if (a <= 0) return;
-  const { field, s } = L, z = field.w / BASE_W;
-  X.globalAlpha = a;
-  X.fillStyle = 'rgba(79,107,46,0.07)'; X.fillRect(field.x, field.y, field.w, field.h);
-  X.strokeStyle = K.blueSoft; X.lineWidth = 1.4 * s;
-  const n = Math.ceil(field.h / (47 * s));
-  for (let k = 0; k < n; k++) {
-    const y = field.y + ((k * 47 * s + scroll) % field.h);
-    const x0 = field.x + (20 + ((k * 131) % 300)) * z;
-    X.beginPath();
-    for (let x = 0; x <= 120 * z; x += 6 * z) X.lineTo(x0 + x, y + Math.sin(x / (14 * z) + k) * 2.2 * s);
-    X.stroke();
-  }
-  X.lineWidth = 1; X.globalAlpha = 1;
-}
-
-// Mata fechada: folhagem cobrindo a parte de cima do campo (onde o inimigo ainda não aparece).
-function drawFoliage(L, scroll, a, edgeY) {
-  if (a <= 0) return;
-  const { field, s } = L, top = field.y, h = (edgeY - top) * a, z = field.w / BASE_W;
-  X.save();
-  X.beginPath(); X.rect(field.x, top, field.w, h + 22 * s); X.clip();
-  X.fillStyle = '#5E7340'; X.fillRect(field.x, top, field.w, h);
-  const tones = ['#4F6B2E', '#6D8450', '#3F5726', '#7E9160'];
-  const rows = Math.ceil(h / (26 * s)) + 1, cols = Math.ceil(field.w / (56 * z)) + 2;
-  for (let row = 0; row < rows; row++) for (let k = 0; k < cols; k++) {
-    const x = field.x - 10 * z + k * 56 * z + (row % 2) * 28 * z;
-    const y = top + h - 8 * s - row * 26 * s + ((scroll * 0.6) % (26 * s));
-    X.fillStyle = tones[(row * 3 + k) % 4];
-    X.beginPath(); X.ellipse(x, y, 34 * z, 17 * s, ((k + row) % 3 - 1) * 0.35, 0, Math.PI * 2); X.fill();
-  }
-  X.fillStyle = '#4F6B2E';
-  const edge = Math.ceil(field.w / (30 * z)) + 1;
-  for (let k = 0; k < edge; k++) {
-    const x = field.x + k * 30 * z + 8 * z, y = top + h - 2 * s + (k % 3) * 4 * s;
-    X.beginPath(); X.ellipse(x, y, 17 * z, 9 * s, (k % 2 ? 0.4 : -0.4), 0, Math.PI * 2); X.fill();
-  }
-  X.restore();
-}
+import { menosEfeitos } from './qualidade.js';
+import { desenharChao, desenharCopas } from './cenario.js';
+import { luzDoSol, nuvensDeFumaca, caranguejos, pecasDeMargem } from './eventos.js';
 
 const threatX = (L, th) => L.troop.x + th.col * L.troop.pitchX + L.troop.cell / 2;
 function threatY(L, th, t) {
@@ -157,7 +75,7 @@ function sparks(x, y, esc, t, h) {
   let r = (Math.floor(t * 30) * 7919 + h) >>> 0;
   const rnd = () => { r = (Math.imul(r ^ (r >>> 15), 2246822519) + 0x6d2b79f5) >>> 0; return r / 4294967296; };
   X.lineCap = 'round'; X.lineWidth = Math.max(1, 0.7 * esc);
-  for (let k = 0; k < 5; k++) {
+  for (let k = 0, n = menosEfeitos() ? 3 : 5; k < n; k++) {
     const a = -Math.PI / 2 + (rnd() - 0.5) * 2.6, l0 = (0.6 + rnd()) * esc, l1 = l0 + (1.2 + rnd() * 2.2) * esc;
     X.strokeStyle = k % 2 ? C.urucum : C.ocre;
     X.beginPath(); X.moveTo(x + Math.cos(a) * l0, y + Math.sin(a) * l0); X.lineTo(x + Math.cos(a) * l1, y + Math.sin(a) * l1); X.stroke();
@@ -189,7 +107,7 @@ function muzzleFlash(x, y, w, e, t, h) {
 // Fumaça na boca do canhão ao disparar: cresce para a frente e se desfaz.
 function muzzleSmoke(pk, L, e, y, w) {
   const img = pk.fumaca;
-  for (let k = 0; k < 2; k++) {
+  for (let k = 0, n = menosEfeitos() ? 1 : 2; k < n; k++) {
     const u = Math.min(1, e * 1.3 - k * 0.15);
     if (u <= 0) continue;
     const sw = w * (0.35 + 0.55 * u) * (1 - 0.25 * k);
@@ -200,32 +118,21 @@ function muzzleSmoke(pk, L, e, y, w) {
   }
 }
 
-// Vulto na fumaça: dá para ver que algo vem, mas não o tipo.
+// Vulto na fumaça: dá para ver que algo vem, mas não o tipo (mesma forma para os três).
 function drawShape(L, th, t, fade) {
   const x = threatX(L, th), y = threatY(L, th, t);
   X.save(); X.translate(x, y); X.scale(L.s, L.s); X.globalAlpha = 0.55 * fade;
-  X.fillStyle = '#6E6A66';
+  X.fillStyle = C.tinta;
   for (const [dx, dy, r] of [[-12, -10, 11], [10, -12, 10], [0, -2, 13], [-6, -22, 8], [8, -24, 7]]) {
     X.beginPath(); X.arc(dx, dy, r, 0, Math.PI * 2); X.fill();
   }
   X.restore();
-  X.globalAlpha = 0.8 * fade;
-  text('?', x, y + 22 * L.s, f(14 * L.s, 700), K.soft, 'center');
+  X.globalAlpha = 0.9 * fade;
+  const font = f(Math.max(14, 14 * L.s), 700);
+  X.font = font; X.textAlign = 'center'; X.lineJoin = 'round'; X.lineWidth = 3; X.strokeStyle = C.papel;
+  X.strokeText('?', x, y + 22 * L.s);
+  text('?', x, y + 22 * L.s, font, C.tinta, 'center');
   X.globalAlpha = 1;
-}
-
-// Fumaça de pólvora: véu cinza sobre o campo enquanto o evento dura.
-function drawSmoke(L, game, scroll) {
-  const ev = game.event;
-  if (!ev || !EVENTS[ev.kind].smoke) return;
-  const a = Math.max(0, Math.min(1, (game.t - ev.start) / 0.8, (ev.end - game.t) / 0.8));
-  const { field, s } = L;
-  X.fillStyle = `rgba(150,144,138,${0.28 * a})`; X.fillRect(field.x, field.y, field.w, field.h);
-  X.fillStyle = `rgba(120,115,110,${0.16 * a})`;
-  for (let k = 0; k < 9; k++) {
-    const cx = field.x + field.w * ((k * 0.37 + scroll / 2000) % 1), cy = L.laneTop + (L.impactY - L.laneTop) * ((k * 0.61) % 1);
-    X.beginPath(); X.ellipse(cx, cy, 90 * s, 34 * s, 0, 0, Math.PI * 2); X.fill();
-  }
 }
 
 // Anúncio de evento, logo abaixo do aviso de trecho.
@@ -283,31 +190,34 @@ function drawSegmentBanner(L, game) {
   X.globalAlpha = 1;
 }
 
-export function drawField(L, game) {
+// px: pixels da camada do campo por px CSS (o chão é copiado alinhado a esses pixels).
+export function drawField(L, game, px = L.DPR) {
   const { field, s } = L;
   const t = game.mode === 'play' || game.mode === 'over' || game.mode === 'win' ? game.t : 0;
-  const scroll = distanceAt(t) * SCROLL * s;
+  const pk = pacoteArte(L);
   setBlock(field);
-  X.fillStyle = K.paper; X.fillRect(field.x, field.y, field.w, field.h);
   X.save(); X.beginPath(); X.rect(field.x, field.y, field.w, field.h); X.clip();
-  drawTerrain(L, scroll);
-  drawMangue(L, scroll, presence(t, 'mangue'));
+  desenharChao(X, L, t, px);
+  caranguejos(X, L, game, t, pk);
+  luzDoSol(X, L, game);
+  nuvensDeFumaca(X, L, game, pk);
 
-  // linha de impacto
+  // linha de impacto: tracejado de tinta com contorno de papel (lê em todos os chãos)
   const { troop } = L;
-  X.setLineDash([6 * s, 6 * s]); X.strokeStyle = K.gold; X.lineWidth = 1.5;
-  X.beginPath(); X.moveTo(troop.x - 14 * s, L.impactY); X.lineTo(troop.x + troop.w + 14 * s, L.impactY); X.stroke();
+  X.setLineDash([6 * s, 6 * s]); X.lineCap = 'butt';
+  X.beginPath(); X.moveTo(troop.x - 14 * s, L.impactY); X.lineTo(troop.x + troop.w + 14 * s, L.impactY);
+  X.strokeStyle = C.papel; X.lineWidth = 3.5; X.stroke();
+  X.strokeStyle = C.tinta; X.lineWidth = 1.8; X.stroke();
   X.setLineDash([]); X.lineWidth = 1;
 
-  // A folhagem termina onde o inimigo passa a ser visto (fração final do trajeto, no instante atual).
-  const tr = travelTime(Math.max(t, 0.01));
-  drawFoliage(L, scroll, presence(t, 'mata'), L.laneTop + (L.impactY - L.laneTop) * (1 - visibleWindow(tr) / tr) + 6 * s);
-  drawSmoke(L, game, scroll);
-  // Ameaças por cima das folhas: as escondidas nem são desenhadas.
+  // Copas da mata: cobrem o alto do campo até onde o inimigo passa a ser visto (mesma área de antes).
+  desenharCopas(X, L, t, px);
+  // Ameaças por cima das copas: as escondidas nem são desenhadas.
   for (const th of game.threats) drawThreat(L, th, game.t);
   tropa.desenhar(L);
   drawPuffs(X, L);
   drawStamps(X, L);
+  pecasDeMargem(X, L, game, pk);
 
   drawRoute(L, game);
   drawSegmentBanner(L, game);

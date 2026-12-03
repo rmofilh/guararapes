@@ -129,6 +129,15 @@ body.quadro #quadro { display: block; }
 
 .par-silhueta .amp canvas { image-rendering: pixelated; }
 .par-silhueta .amp { grid-column: 2 / 4; }
+.cenario-res h3 { font-family: var(--fell); font-weight: 400; font-size: 22px; margin: 10px 0 4px; }
+.linha-cenario { display: grid; grid-template-columns: 7.6em auto auto 11em; gap: 8px 1.2vw; align-items: center; justify-content: start; margin-bottom: 8px; }
+.linha-cenario canvas { border: 1.5px solid var(--tinta); }
+.linha-cenario .rotulo { margin: 0; }
+.linha-cenario .contraste { font-size: 13px; line-height: 1.35; }
+.linha-cenario .contraste b.ruim { color: var(--urucum); }
+.opcoes-carimbo { display: flex; gap: 2vw; flex-wrap: wrap; }
+.opcoes-carimbo .opcao canvas { border: 1.5px solid var(--tinta); display: block; }
+.opcoes-carimbo .opcao .rotulo { margin-top: 4px; }
 
 /* Prancha III: antes e depois da textura */
 .antes-depois { display: flex; gap: 1.2vw; align-items: flex-end; }
