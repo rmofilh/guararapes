@@ -21,12 +21,15 @@ let nFolhas = 0;
 export const folhasDesenhadas = () => nFolhas;   // para o teste "nada é redesenhado por quadro"
 
 // ---------------------------------------------------------------- a folha
-// spec: { largura, xilo, xiloAlt, titulo, subtitulo, conteudo: { altura, desenhar(ctx, x, y, w) },
-//         opcoes: [rótulos], rodape, apagada, seed, tamTitulo, tamSub, tamOpcao }
+// spec: { largura, xilo, xiloAlt, titulo, subtitulo, conteudo: { altura, desenhar(ctx, x, y, w, estado) },
+//         opcoes: [rótulos], rodape, apagada, seed, tamTitulo, tamSub, tamOpcao, margem, alca, presas }
+// presas: 2 (folhas largas da apresentação): presa ao varal por dois pregadores, nos furos, sem
+// alças e sem girar (só desce e, na saída, é puxada para o lado).
+// `estado` (apresentação): o passo destacado de um algoritmo; cada estado vira uma imagem pronta.
 // Tamanhos em px CSS; os de texto, se omitidos, saem da largura. Nenhum texto abaixo de 13 px.
 const MIN = 13;
 function medidas(spec) {
-  const W = spec.largura, m = Math.round(W * 0.075);
+  const W = spec.largura, m = spec.margem ?? Math.round(W * 0.075);
   const tT = Math.max(MIN, spec.tamTitulo || Math.round(W * 0.155));
   const tS = Math.max(MIN, spec.tamSub || Math.round(W * 0.05));
   const tO = Math.max(MIN, spec.tamOpcao || Math.round(W * 0.058));
@@ -95,7 +98,7 @@ function planejar(x, spec) {
   return plano;
 }
 
-function desenharFolha(spec, sel, dpr) {
+function desenharFolha(spec, sel, dpr, estado = '') {
   nFolhas++;
   const rng = makeRng(spec.seed || 3);
   const medir = makeCanvas(1, 1).getContext('2d');
@@ -144,7 +147,7 @@ function desenharFolha(spec, sel, dpr) {
   P.sub.forEach((l, i) => x.fillText(l, W / 2, P.subY[i]));
 
   // conteúdo (estatísticas, teclas…)
-  if (spec.conteudo) { x.save(); spec.conteudo.desenhar(x, m, P.conteudoY, W - 2 * m); x.restore(); }
+  if (spec.conteudo) { x.save(); spec.conteudo.desenhar(x, m, P.conteudoY, W - 2 * m, estado); x.restore(); }
 
   // opções: a selecionada em urucum, com losangos e sublinhado entalhado
   P.opcoes.forEach((o, i) => {
@@ -232,15 +235,19 @@ export function pose(e, { queda, W, periodo = 1.6, entra = 0.55, saida = null, m
 export function criarFolheto(cfg) {
   const dpr = cfg.dpr || 1;
   const imagens = new Map();
-  const folha = (sel = -1) => {
+  const folha = (sel = -1, estado = '') => {
     const k = cfg.opcoes && cfg.opcoes.length ? Math.max(0, Math.min(cfg.opcoes.length - 1, sel)) : -1;
-    if (!imagens.has(k)) imagens.set(k, desenharFolha(cfg, k, dpr));
-    return imagens.get(k);
+    const kk = estado ? `${k}|${estado}` : k;
+    if (!imagens.has(kk)) imagens.set(kk, desenharFolha(cfg, k, dpr, estado));
+    return imagens.get(kk);
   };
   const primeira = folha(cfg.opcoes && cfg.opcoes.length ? 0 : -1);
-  const W = primeira.img.cssW, H = primeira.img.cssH, alca = Math.round(W * 0.13);
+  const W = primeira.img.cssW, H = primeira.img.cssH, duas = cfg.presas === 2;
   const periodo = cfg.periodo || (1.45 + 0.25 * Math.min(1, W / 400));
-  const pregador = { w: Math.max(5, W * 0.022), h: Math.max(12, W * 0.05) };
+  const ref = duas ? Math.min(W, 420) : W;   // tamanho do pregador
+  const pregador = { w: Math.max(5, ref * 0.022), h: Math.max(12, ref * 0.05) };
+  const alca = duas ? Math.round(pregador.h * 0.15) : cfg.alca ?? Math.round(W * 0.13);
+  const furos = [-0.3 * W, 0.3 * W];   // x dos furos (e dos pregadores, na folha de duas presas)
 
   // estado só para o catálogo (entrar/sair/passo); o jogo usa pose(e) direto
   let t = 0, t0 = 0, saidaT = null, modoSaida = 'cima', acima = 0, sentido = 1, dentro = false;
@@ -248,17 +255,22 @@ export function criarFolheto(cfg) {
   const f = {
     largura: W, altura: H, alca, pregador, periodo,
     get folha() { return primeira.img; },
+    // Deixa pronta a imagem de um estado de destaque (a apresentação prepara todos ao abrir a folha).
+    prepararEstado(estado) { folha(-1, estado); },
     plano: primeira.plano,
     // pose no instante e (s desde a entrada); queda padrão: desde acima do varal
     // Maior impulso com que a folha, girando no pregador, não passa de `meia` px para cada lado.
     impulsoQueCabe(meia, max = 0.6) {
+      if (duas) return 0;
       const r = alca + H, lim = Math.max(0, meia - W / 2) / r;          // sen θ ≤ lim (conservador)
       const th = Math.asin(Math.min(1, lim)) - BRISA - 0.002;
       return Math.max(0, Math.min(max, th / picoDoPendulo(periodo).pico));
     },
     pose(e, o = {}) {
-      return pose(e, { queda: o.queda ?? ((o.acima || 0) + H + alca + 20), W, periodo, entra: o.entra, saida: o.saida,
+      const ps = pose(e, { queda: o.queda ?? ((o.acima || 0) + H + alca + 20), W, periodo, entra: o.entra, saida: o.saida,
         modo: o.modo, sai: o.sai, sentido: o.sentido ?? 1, impulso: o.impulso ?? 1 });
+      if (duas) ps.th = 0;   // presa nos dois cantos, não gira
+      return ps;
     },
     // Desenha o barbante (x0..x1 na altura y) e o folheto preso em px.
     // o: { e, saida, modo, entra, sai, queda, sentido, sel, recorte, alfa, barbante }
@@ -272,26 +284,30 @@ export function criarFolheto(cfg) {
       if (o.barbante !== false) {   // varal: barbante que cede um pouco no pregador
         ctx.strokeStyle = C.tinta; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(x0, y);
-        if (ps.visivel && pregX > x0 && pregX < x1 && !ps.dx) ctx.lineTo(pregX, y + ceder);
+        if (ps.visivel && pregX > x0 && pregX < x1 && !ps.dx) for (const fx of duas ? furos : [0]) ctx.lineTo(pregX + fx, y + ceder);
         ctx.lineTo(x1, y); ctx.stroke();
       }
       if (!ps.visivel) { ctx.restore(); return ps; }
-      const img = folha(o.sel ?? -1).img;
+      const img = folha(o.sel ?? -1, o.estado || '').img;
       ctx.save();
       if (o.recorte) { ctx.beginPath(); ctx.rect(x0 - W, y + ceder - 1, x1 - x0 + 2 * W, 1e5); ctx.clip(); }
       ctx.translate(pregX, y + ceder + ps.dy);
       ctx.rotate(ps.th);
-      const fy = alca + W * 0.075 * 0.28;   // alças de barbante até os furos da folha
-      ctx.strokeStyle = C.tinta; ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.moveTo(-W * 0.3, fy); ctx.lineTo(0, 0); ctx.lineTo(W * 0.3, fy); ctx.stroke();
+      if (!duas) {   // alças de barbante até os furos da folha
+        const fy = alca + primeira.plano.m * 0.28;
+        ctx.strokeStyle = C.tinta; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(furos[0], fy); ctx.lineTo(0, 0); ctx.lineTo(furos[1], fy); ctx.stroke();
+      }
       ctx.drawImage(img, -W / 2, alca, W, H);
       ctx.restore();
-      // pregador de madeira (fica preso no varal)
-      ctx.translate(pregX, y + ceder + Math.min(0, o.recorte ? 0 : ps.dy));
+      // pregador(es) de madeira (ficam presos no varal; na de duas presas, descem com a folha)
+      ctx.translate(pregX, y + ceder + (duas ? ps.dy : Math.min(0, o.recorte ? 0 : ps.dy)));
       ctx.fillStyle = C.couro; ctx.strokeStyle = C.tinta; ctx.lineWidth = 1.2;
       const pw = pregador.w, ph = pregador.h;
-      ctx.beginPath(); ctx.rect(-pw / 2, -ph * 0.55, pw, ph); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(-pw / 2, -ph * 0.05); ctx.lineTo(pw / 2, -ph * 0.05); ctx.stroke();
+      for (const fx of duas ? furos : [0]) {
+        ctx.beginPath(); ctx.rect(fx - pw / 2, -ph * 0.55, pw, ph); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(fx - pw / 2, -ph * 0.05); ctx.lineTo(fx + pw / 2, -ph * 0.05); ctx.stroke();
+      }
       ctx.restore();
       return ps;
     },

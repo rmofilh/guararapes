@@ -16,3 +16,15 @@
   font-family: 'EB Garamond'; font-style: italic; font-weight: 400 800; font-display: block;
   src: url('eb-garamond-italic.woff2') format('woff2');
 }
+/* Símbolos que faltam no subconjunto latino (← → Σ η ≈ ≠ ᵀ ᵢ ⱼ e o grego), tirados da EB Garamond
+   completa por tools/arte-formulas.py. Mesma família: o navegador escolhe pelo unicode-range. */
+@font-face {
+  font-family: 'EB Garamond'; font-style: normal; font-weight: 400 800; font-display: block;
+  src: url('eb-garamond-simbolos.woff2') format('woff2');
+  unicode-range: U+0391-03A9, U+03B1-03C9, U+2190-2193, U+2211, U+2016, U+2248, U+2260, U+2264-2265, U+1D40, U+1D62, U+2C7C, U+222B;
+}
+@font-face {
+  font-family: 'EB Garamond'; font-style: italic; font-weight: 400 800; font-display: block;
+  src: url('eb-garamond-simbolos-italic.woff2') format('woff2');
+  unicode-range: U+0391-03A9, U+03B1-03C9, U+2190-2193, U+2211, U+2016, U+2248, U+2260, U+2264-2265, U+1D40, U+1D62, U+2C7C, U+222B;
+}

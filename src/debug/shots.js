@@ -31,6 +31,37 @@ function sloppy(p) {
   };
 }
 
+// Apresentação: #shot=apresentacao&folheto=8[&pagina=2][&demo=0.4][&alt=campo][&comparar=1]
+//   demo: segundos depois do Espaço; comparar: espera a comparação de partidas do folheto 12;
+//   folheto=15: a tela final da partida aberta pelo 14 (jogador perfeito, semente da captura).
+async function cenaApresentacao(q, h, game, seed) {
+  const palco = await import('../apresentacao/palco.js');
+  palco.opcoesPalco.alt = q.get('alt') === 'campo';
+  const n = +(q.get('folheto') || 1);
+  if (n === 15) {
+    h.entrarNaApresentacao(13);
+    await h.prepararApresentacao(h.layout());
+    h.apresentacao.demonstrar();          // "Jogar": sai da apresentação e abre a partida
+    game.start(seed); game.state.daApresentacao = true; h.drainEvents();
+    run(game, h, perfect, () => game.state.mode === 'over' || game.state.mode === 'win');
+    return;
+  }
+  h.entrarNaApresentacao(n - 1);
+  await h.prepararApresentacao(h.layout());
+  for (let p = 1; p < +(q.get('pagina') || 1); p++) h.apresentacao.proximo();
+  for (let t = 0; t < 2; t += DT) h.tick(DT);   // os painéis com 2 s de histórico, como ao vivo
+  if (q.has('ligacao')) h.apresentacao.ligacoesDe(+q.get('ligacao'));
+  if (q.has('demo')) {
+    const alvo = +q.get('demo');
+    h.apresentacao.demonstrar();
+    for (let t = 0; t < alvo - 1e-9; t += DT) h.tick(DT);
+  }
+  if (q.get('comparar') === '1') {
+    const a = game.state.apresentacao;
+    for (let k = 0; k < 600 && !(a.comparacao && a.comparacao.com != null); k++) await new Promise(r => setTimeout(r, 100));
+  }
+}
+
 function run(g, h, bot, until) {
   for (let i = 0; i < 200 * 60; i++) {
     if (until()) return true;
@@ -46,6 +77,8 @@ export function runShot(hash, game, h) {
   if (q.get('fs') === '1') h.view.fullscreen = true;   // botão no estado "em tela cheia"
   const begin = sd => { game.start(sd); h.drainEvents(); };
   if (scene === 'menu') return;   // o jogo abre no menu inicial
+  // Apresentação: #shot=apresentacao&folheto=8[&demo=0.4][&alt=campo] (demo: segundos depois do Espaço).
+  if (scene === 'apresentacao') return cenaApresentacao(q, h, game, seed);
   begin(seed);
   // Instante qualquer da partida, com o jogador perfeito: #shot=tempo&t=19.8 (para as sequências).
   if (scene === 'tempo') {
@@ -171,4 +204,23 @@ export function bancada(game, h, n = 300) {
   tempos.sort((a, b) => a - b);
   const media = tempos.reduce((a, b) => a + b, 0) / n;
   return { quadros: n, media, p99: tempos[Math.floor(n * 0.99)], pior: tempos[n - 1] };
+}
+
+// Bancada da apresentação: o folheto aberto com a demonstração repetida a cada 2 s (a troca de
+// destaque e o golpe incluídos), n quadros. Mesmo formato da bancada da partida.
+export function bancadaApresentacao(game, h, n = 300) {
+  const tempos = [];
+  for (let i = 0; i < n; i++) {
+    if (i % 120 === 0) h.apresentacao.demonstrar();
+    const t0 = performance.now();
+    h.tick(DT);
+    h.desenhar();
+    forcarPintura(h.view);
+    tempos.push(performance.now() - t0);
+  }
+  // os 6 piores quadros, com o índice (o Espaço é dado nos quadros 0, 120, 240…)
+  const piores = tempos.map((ms, i) => [i, +ms.toFixed(1)]).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  tempos.sort((a, b) => a - b);
+  const media = tempos.reduce((a, b) => a + b, 0) / n;
+  return { quadros: n, media, p99: tempos[Math.floor(n * 0.99)], pior: tempos[n - 1], piores };
 }

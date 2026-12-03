@@ -19,10 +19,11 @@ import { makeCanvas } from '../render/ctx.js';
 import { makeRng } from '../engine/random.js';
 import { C } from './paleta.js';
 
-const BASE = new URL('../../assets/sprites/', import.meta.url);
+// As fórmulas da apresentação (tools/arte-formulas.py) ficam numa pasta à parte.
+export const pastaDoSvg = nome => nome.startsWith('formula-') ? 'formulas' : 'sprites';
 
 let fonteSvg = async nome => {
-  const r = await fetch(new URL(nome + '.svg', BASE));
+  const r = await fetch(new URL(`../../assets/${pastaDoSvg(nome)}/${nome}.svg`, import.meta.url));
   if (!r.ok) throw new Error('sprite não encontrado: ' + nome);
   return r.text();
 };
@@ -52,12 +53,15 @@ export async function carregarSprites(nomes) {
     if (textos.has(nome)) return;
     const svg = await fonteSvg(nome);
     const m = svg.match(/viewBox="([-\d.]+)\s+([-\d.]+)\s+([\d.]+)\s+([\d.]+)"/);
-    textos.set(nome, { svg, x: +m[1], y: +m[2], w: +m[3], h: +m[4] });
+    const b = svg.match(/data-base="([\d.]+)"/);   // linha de base das fórmulas
+    textos.set(nome, { svg, x: +m[1], y: +m[2], w: +m[3], h: +m[4], base: b ? +b[1] : null });
   }));
 }
 
 // Altura/largura do sprite.
 export const proporcao = nome => textos.get(nome).h / textos.get(nome).w;
+// Tamanho natural (viewBox) e linha de base de uma fórmula: 100 unidades = 1 em.
+export const medidaSvg = nome => { const t = textos.get(nome); return { w: t.w, h: t.h, base: t.base ?? t.h }; };
 
 // Acabamento completo (o do jogo) e o traço limpo de antes (só para o "antes e depois").
 export const ACABADO = Object.freeze({ textura: true, contorno: true });

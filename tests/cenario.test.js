@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { setContext, setCanvasFactory } from '../src/render/ctx.js';
 import { fakeContext, fakeCanvas } from './fakecanvas.js';
-import { setFonteSvg, setRasterizador, conversoes } from '../src/art/sprites.js';
+import { setFonteSvg, setRasterizador, conversoes, pastaDoSvg } from '../src/art/sprites.js';
 import { carregarArte, prepararArte, pacoteArte } from '../src/render/arte.js';
 import { computeLayout } from '../src/render/layout.js';
 import { draw } from '../src/render/renderer.js';
@@ -21,7 +21,7 @@ import { playingGame, perfectBot, DT } from './helpers.js';
 
 setCanvasFactory(fakeCanvas);
 setContext(fakeContext());
-setFonteSvg(async nome => readFileSync(new URL(`../assets/sprites/${nome}.svg`, import.meta.url), 'utf8'));
+setFonteSvg(async nome => readFileSync(new URL(`../assets/${pastaDoSvg(nome)}/${nome}.svg`, import.meta.url), 'utf8'));
 setRasterizador(async (svg, W, H) => fakeCanvas(W, H));
 
 const SIZES = [[1366, 768], [1920, 1080], [1600, 900], [1280, 1024]];

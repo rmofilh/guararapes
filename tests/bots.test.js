@@ -2,7 +2,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { runBot, withSmoke } from '../tools/bots.js';
+import { runBot, withSmoke } from '../src/game/bots.js';
 
 const GAMES = 50;
 const pct = r => `${r.wins}/${r.games}`;

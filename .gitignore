@@ -3,3 +3,7 @@ assets/audio/*.mp3
 
 # GIFs das capturas: pesados; no repositório ficam só os PNGs (as sequências de quadros)
 docs/capturas/**/*.gif
+
+# fontes completas e ambiente das ferramentas de arte (só desenvolvimento)
+tools/.fontes/
+.venv-ferramentas/

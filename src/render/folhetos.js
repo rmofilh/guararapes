@@ -110,6 +110,16 @@ export async function prepararFolhetos(L) {
   return r;
 }
 
+// Xilogravuras da apresentação (folhetos 1 e 3), no tamanho da folha do slide: a capa do menu com
+// largura wCapa e os três líderes com retratos de largura rw (100 a 140 px nos folhetos).
+export async function montagensDaApresentacao(wCapa, rw, DPR) {
+  const fundo = await preparar('xilo-fundo', wCapa, DPR);
+  const sold = await Promise.all(TERCOS.map(t => Promise.all(t.peles.map(tom => preparar(t.sprite, wCapa * 0.075, DPR, { ...ACABADO, tom })))));
+  const ini = await Promise.all(INIMIGOS.map(i => preparar(i.sprite, wCapa * (i.id === 'artilharia' ? 0.12 : 0.08), DPR, { ...ACABADO, tom: PELES.wic[1] })));
+  const retratos = await Promise.all(RETRATOS.slice(0, 3).map(r => preparar(r.sprite, rw, DPR, { tom: TOM_RETRATO[r.sprite] })));
+  return { capa: montarCapa(fundo, sold, ini, wCapa, DPR), lideres: montarLideres(retratos, rw * 3.32, DPR) };
+}
+
 // Moldura dupla das xilogravuras (a mesma dos SVGs, na escala w/200).
 function moldura(x, w, h) {
   const k = w / 200;
@@ -279,7 +289,7 @@ function specGrande(id, W, pr, g) {
   const base = { largura: W, tamTitulo: tam(W, 0.15), tamSub: tam(W, 0.042), tamOpcao: tam(W, 0.056), dpr: 1 };
   if (id === 'menu') return { ...base, xilo: pr.comp.capa, titulo: 'Guararapes', subtitulo: '1648 · Pernambuco · uma rede de Hopfield',
     // sem o arquivo da música, nada de opção nem de tecla M (decisão do autor)
-    conteudo: conteudoTeclas(W), opcoes: musica.disponivel ? ['Começar a batalha', musica.ligada ? 'Música: ligada' : 'Música: desligada'] : ['Começar a batalha'],
+    conteudo: conteudoTeclas(W), opcoes: musica.disponivel ? ['Começar a batalha', 'Apresentação', musica.ligada ? 'Música: ligada' : 'Música: desligada'] : ['Começar a batalha', 'Apresentação'],
     rodape: musica.disponivel ? 'P pausa  ·  F tela cheia  ·  M música' : 'P pausa  ·  F tela cheia', seed: 5 };
   if (id === 'intro') return { ...base, xilo: pr.xilo['xilo-emboscada'], titulo: 'EMBOSCADA!', corTitulo: C.urucum,
     subtitulo: 'Boqueirão dos Guararapes · 1648', tamTitulo: tam(W, 0.17), seed: 7 };

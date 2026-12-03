@@ -2,7 +2,7 @@
 // Tudo vem do layout (L): o campo ocupa a altura toda da janela.
 
 import { X } from './ctx.js';
-import { K, f } from './theme.js';
+import { K, f, GARAMOND } from './theme.js';
 import { text, setBlock } from './primitives.js';
 import { drawPuffs, drawStamps } from './effects.js';
 import { ENEMIES } from '../net/formations.js';
@@ -17,6 +17,7 @@ import { isVisible, isTypeKnown } from '../game/spawner.js';
 import { EVENTS } from '../game/events.js';
 import { menosEfeitos } from './qualidade.js';
 import { desenharChao, desenharCopas } from './cenario.js';
+import { vista, indicador } from '../apresentacao/palco.js';
 import { luzDoSol, nuvensDeFumaca, caranguejos, pecasDeMargem } from './eventos.js';
 
 const threatX = ameacaX, threatY = ameacaY;
@@ -133,6 +134,15 @@ function drawShape(L, th, t, fade) {
   X.globalAlpha = 1;
 }
 
+// Na apresentação, a faixa do topo do campo só diz em que folheto se está ("folheto 8 de 15").
+function faixaDoFolheto(L, a) {
+  const { strip, s } = L;
+  X.fillStyle = 'rgba(239,231,212,0.92)'; X.fillRect(strip.x, strip.y, strip.w, strip.h);
+  X.fillStyle = K.line; X.fillRect(strip.x, strip.y + strip.h - 1, strip.w, 1);
+  const fonte = `italic 400 ${Math.max(15, Math.round(15 * s))}px ${GARAMOND}`;
+  text(indicador(a), strip.x + strip.w / 2, strip.y + strip.h * 0.7, fonte, K.ink, 'center');
+}
+
 // Faixa fina no topo do campo: progresso do Boqueirão até Recife, com os trechos marcados.
 function drawRoute(L, game) {
   const { strip, s } = L;
@@ -184,7 +194,7 @@ export function drawField(L, game, px = L.DPR) {
   drawStamps(X, L);
   pecasDeMargem(X, L, game, pk);
 
-  drawRoute(L, game);
+  if (vista.a) faixaDoFolheto(L, vista.a); else drawRoute(L, game);
   desenharAvisos(X, L, game);   // folheto do trecho ou do evento, no varal do terço central
   X.restore();
   X.strokeStyle = K.line; X.strokeRect(field.x + 0.5, field.y + 0.5, field.w - 1, field.h - 1);

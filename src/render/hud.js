@@ -26,13 +26,13 @@ export const M_COLORS = TERCOS.map(t => t.cor);
 const px = (k, n) => Math.max(13, n * k);   // tamanho de texto: nunca abaixo de 13 px
 
 // ---------- Matriz W como mapa de calor (urucum positivo, anil negativo, sobre papel) ----------
-let wImg = null, wDrawnVersion = -1;
+let wImg = null, wDrawnVersion = -1, wDrawnNet = null;
 const RGB = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 const PAPEL = RGB(C.papel), POS = RGB(C.urucum), NEG = RGB(C.anil);
 function wImage(net) {
   if (!wImg) wImg = makeCanvas(N, N);
-  if (wDrawnVersion === net.weightsVersion) return wImg;
-  wDrawnVersion = net.weightsVersion;
+  if (wDrawnVersion === net.weightsVersion && wDrawnNet === net) return wImg;   // a apresentação pode mostrar outra rede
+  wDrawnVersion = net.weightsVersion; wDrawnNet = net;
   const t = wImg.getContext('2d'), im = t.createImageData(N, N);
   const mx = 0.06;   // escala fixa: o desgaste aparece como granulado
   for (let i = 0; i < N * N; i++) {
@@ -211,7 +211,7 @@ function drawHelp(b, k) {
 // ---------- Direita ----------
 // Botão de tela cheia no estilo dos carimbos: borda dupla de tinta e cantos para fora (entrar) ou
 // para dentro (sair).
-function drawFsButton(L, view) {
+export function drawFsButton(L, view) {
   const { fsButton: r, k } = L, on = !!view.fullscreen;
   X.fillStyle = K.paper; X.fillRect(r.x, r.y, r.w, r.h);
   X.strokeStyle = K.ink; X.lineWidth = 1.8; X.strokeRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
@@ -375,6 +375,10 @@ const BLOCKS = {
 };
 
 const q = (x, d) => Math.round(x * d) / d;
+// cada rede ganha um número (a apresentação pode mostrar outra rede no mapa de W)
+const idsDasRedes = new WeakMap();
+let nRedes = 0;
+const idDaRede = n => { if (!idsDasRedes.has(n)) idsDasRedes.set(n, ++nRedes); return idsDasRedes.get(n); };
 const ultimo = a => (a.length ? a[a.length - 1] : '');
 const primeiro = a => (a.length ? a[0] : '');
 
@@ -388,11 +392,11 @@ const ENTRADA = {
     return [...g.lvqConf.map(c => q(c, 100)), Math.round(g.explore * 100), g.lesson, ev ? `${ev.kind}:${Math.max(0, Math.ceil(ev.end - g.t))}` : '', retratosProntos(L)];
   },
   orders: (g, n, ms, view, L) => [g.target, ...ms, ...fx.orderFlash.map(x => q(x, 20)), retratosProntos(L)],
-  mgraph: g => [g.target, g.mHistory.length, primeiro(g.mHistory), ultimo(g.mHistory)],
+  mgraph: (g, n, ms, view) => [g.target, g.mHistory.length, primeiro(g.mHistory), ultimo(g.mHistory), !!view.fullscreen],
   clock: (g, n, ms, view) => [Math.floor(Math.max(0, DUR - g.t)), g.score, g.combo, !!view.fullscreen, musica.disponivel, musica.ligada],
   ready: (g, n, ms) => [g.target, ...ms, n.biasActive, n.isStable()],
   energy: g => [g.history.length, primeiro(g.history), ultimo(g.history)],
-  weights: (g, n) => [n.weightsVersion, q(n.integrity(), 1000), g.stats.p, g.stats.b, g.stats.e, g.best]
+  weights: (g, n) => [idDaRede(n), n.weightsVersion, q(n.integrity(), 1000), g.stats.p, g.stats.b, g.stats.e, g.best]
 };
 
 // Moldura (papel, filetes e vinhetas) de cada tamanho de bloco, pronta numa imagem.
@@ -415,15 +419,21 @@ function moldura(b, k, dpr) {
 const overlaps = net => [0, 1, 2].map(i => q(net.overlap(i), 100));
 
 // Desenha um bloco inteiro (moldura + conteúdo). Exportado para os testes.
+// Blocos de outros módulos (a navegação da apresentação): id → { desenhar(X, b, L, game), entrada(game) }.
+const EXTRAS = {};
+export function registrarBloco(id, desenhar, entrada) { EXTRAS[id] = { desenhar, entrada }; }
+
 export function desenharBloco(b, L, game, net, view, ms = overlaps(net)) {
+  if (EXTRAS[b.id]) { setBlock(b); EXTRAS[b.id].desenhar(X, b, L, game); setBlock(null); return; }
   densidadeDasBarras(L.DPR);
   moldura(b, L.k, L.DPR);
   setBlock(b);
   BLOCKS[b.id](b, L.k, game, net, ms, L);
   setBlock(null);
-  if (b.id === 'clock') drawFsButton(L, view);
+  if (b.id === 'clock' || (b.id === 'mgraph' && L.modo === 'apresentacao')) drawFsButton(L, view);
 }
-export const entradaDoBloco = (b, game, net, view, ms = overlaps(net), L = null) => ENTRADA[b.id](game, net, ms, view, L || { retratos: {} }).join('|');
+export const entradaDoBloco = (b, game, net, view, ms = overlaps(net), L = null) =>
+  (EXTRAS[b.id] ? EXTRAS[b.id].entrada(game) : ENTRADA[b.id](game, net, ms, view, L || { retratos: {} })).join('|');
 
 let hudChave = null;
 const assinaturas = new Map();
@@ -432,7 +442,7 @@ export function invalidarHud() { hudChave = null; }
 // cache = true (camada base): só os blocos cuja entrada mudou; false: tudo, todo quadro.
 export function drawHud(L, game, net, view, cache = false) {
   const ms = overlaps(net);
-  const chave = `${L.W}x${L.H}@${L.DPR}#${view.geracao || 0}`;
+  const chave = `${L.W}x${L.H}@${L.DPR}#${view.geracao || 0}|${L.modo || ''}`;   // a apresentação troca os blocos de lugar
   if (cache && hudChave !== chave) {
     X.fillStyle = K.bg; X.fillRect(0, 0, L.W, L.H);
     assinaturas.clear(); hudChave = chave;

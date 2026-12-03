@@ -20,6 +20,16 @@ export const RIGHT_BLOCKS = [
   { id: 'weights', min: 180, weight: 0.5 }
 ];
 
+// Modo apresentação: a coluna da direita mostra a rede ao vivo (m no lugar do relógio, que não faz
+// sentido fora da partida); a coluna da esquerda e o alto do campo viram o palco dos folhetos.
+export const PRES_RIGHT = [
+  { id: 'mgraph', min: 112, weight: 0.3 },
+  { id: 'ready', min: 122, weight: 0.05 },
+  { id: 'schkoppe', min: 168, weight: 0.1 },
+  { id: 'energy', min: 96, weight: 0.25 },
+  { id: 'weights', min: 180, weight: 0.3 }
+];
+
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const sum = (a, f) => a.reduce((s, x) => s + f(x), 0);
 
@@ -70,8 +80,10 @@ export function ameacaY(L, th, t) {
   return L.laneTop + (L.impactY - L.laneTop) * p;
 }
 
-let memo = null;
-export function computeLayout(W, H, DPR = 1) {
+let memo = null, memoPres = null;
+// modo: '' (a partida) ou 'apresentacao'.
+export function computeLayout(W, H, DPR = 1, modo = '') {
+  if (modo === 'apresentacao') return layoutApresentacao(W, H, DPR);
   if (memo && memo.W === W && memo.H === H && memo.DPR === DPR) return memo;
   const tooSmall = W < MIN_W || H < MIN_H;
   const g = Math.round(clamp(W * 0.006, 6, 12));
@@ -116,5 +128,37 @@ export function computeLayout(W, H, DPR = 1) {
     left, right, blocks: [field, ...Object.values(left), ...Object.values(right)]
   };
   return memo;
+}
+
+// Layout do modo apresentação: o mesmo campo, a mesma tropa e os mesmos retratos da partida.
+//   palco: onde os folhetos ficam pendurados. As folhas estreitas ocupam a coluna da esquerda
+//          (o campo fica livre para a demonstração); as largas ocupam a coluna e o alto do campo,
+//          sempre acima da tropa.
+//   nav:   embaixo da coluna da esquerda, os carimbos ← · → · Espaço · Esc e o "folheto N de 15".
+//   u:     escala da tipografia dos folhetos (1 em 1366×768).
+function layoutApresentacao(W, H, DPR) {
+  if (memoPres && memoPres.W === W && memoPres.H === H && memoPres.DPR === DPR) return memoPres;
+  const base = computeLayout(W, H, DPR), { g, field, troop, s } = base;
+  let k = base.k;
+  const room = H - 2 * g - g * (PRES_RIGHT.length - 1), need = sum(PRES_RIGHT, b => b.min);
+  if (need * k > room) k = room / need;
+  const right = stack(PRES_RIGHT, field.x + field.w + g, base.right.clock.w, g, H - g, g, k);
+  const sideW = base.left.title.w, u = Math.min(H / 768, W / 1366);
+  const navH = Math.round(Math.max(64, 64 * u));
+  const nav = { id: 'nav', x: g, y: H - g - navH, w: sideW, h: navH };
+  // o botão de tela cheia vai para o canto do gráfico de m (o relógio não aparece aqui)
+  const m = right.mgraph, fb = 22 * k;
+  const fsButton = { x: m.x + m.w - fb - 8 * k, y: m.y + 8 * k, w: fb, h: fb };
+  const topo = base.strip.h;
+  const palco = {
+    x: g, y: 0, w: field.x + field.w - g, h: H, topo,
+    estreita: { x: g, w: sideW, fundo: nav.y - g },
+    larga: { x: g, w: field.x + field.w - g - Math.round(4 * s), fundo: Math.round(troop.y - 14 * s) }
+  };
+  memoPres = {
+    ...base, modo: 'apresentacao', k, u, right, left: { nav }, nav, palco, fsButton,
+    blocks: [field, nav, ...Object.values(right)]
+  };
+  return memoPres;
 }
 

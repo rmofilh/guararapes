@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { setContext, setCanvasFactory } from '../src/render/ctx.js';
 import { fakeContext, fakeCanvas, estimateWidth } from './fakecanvas.js';
-import { setFonteSvg, setRasterizador, conversoes } from '../src/art/sprites.js';
+import { setFonteSvg, setRasterizador, conversoes, pastaDoSvg } from '../src/art/sprites.js';
 import { carregarArte, prepararArte } from '../src/render/arte.js';
 import { computeLayout } from '../src/render/layout.js';
 import { draw } from '../src/render/renderer.js';
@@ -25,7 +25,7 @@ import { DT, perfectBot } from './helpers.js';
 
 setCanvasFactory(fakeCanvas);
 setContext(fakeContext());
-setFonteSvg(async nome => readFileSync(new URL(`../assets/sprites/${nome}.svg`, import.meta.url), 'utf8'));
+setFonteSvg(async nome => readFileSync(new URL(`../assets/${pastaDoSvg(nome)}/${nome}.svg`, import.meta.url), 'utf8'));
 setRasterizador(async (svg, W, H) => fakeCanvas(W, H));
 
 const SIZES = [[1366, 768], [1920, 1080], [1600, 900], [1280, 1024]];
@@ -153,14 +153,16 @@ test('sem o arquivo da música: o menu não mostra a opção nem a tecla M', asy
     setCanvasFactory((w, h) => fakeCanvas(w, h, r => recs.push(r)));
     const f = folhetoGrande(L, 'menu', g.state);
     setCanvasFactory(fakeCanvas);
-    assert.deepEqual(f.plano.opcoes.length, 1);
+    assert.deepEqual(f.plano.opcoes.map(o => o.rotulo), ['Começar a batalha', 'Apresentação']);
     const textos = recs.map(r => r.s).join(' | ');
     assert.doesNotMatch(textos, /Música|M música/);
+    teclaDeMenu(g, 'ArrowDown', A); assert.equal(g.state.menuSel || 0, 1);
+    teclaDeMenu(g, 'Enter', A); assert.equal(g.state.mode, 'menu');   // (a apresentação: no main.js)
     teclaDeMenu(g, 'ArrowDown', A); assert.equal(g.state.menuSel || 0, 0);
     teclaDeMenu(g, 'Enter', A); assert.equal(g.state.mode, 'intro');
     musica.disponivel = true;
-    assert.equal(folhetoGrande(L, 'menu', createGame({ seed: 1 }).state).plano.opcoes.length, 2);
-    assert.deepEqual(log, ['comecar']);
+    assert.equal(folhetoGrande(L, 'menu', createGame({ seed: 1 }).state).plano.opcoes.length, 3);
+    assert.deepEqual(log, ['apresentacao', 'comecar']);
   } finally { musica.disponivel = antes; setCanvasFactory(fakeCanvas); }
 });
 
@@ -168,6 +170,7 @@ test('sem o arquivo da música: o menu não mostra a opção nem a tecla M', asy
 function acoes(g, log) {
   return {
     comecar: () => { log.push('comecar'); g.start(g.state.seed); },
+    apresentacao: () => log.push('apresentacao'),
     alternarMusica: () => { log.push('musica'); musica.ligada = !musica.ligada; },
     continuar: () => { log.push('continuar'); g.setPaused(false); },
     reiniciar: () => { log.push('reiniciar'); g.setPaused(false); g.start(g.state.seed + 1); },
@@ -180,12 +183,13 @@ const ate = (g, cond, bot = true) => { for (let i = 0; i < 200 * 60 && !cond(); 
 test('menus pelo teclado: menu inicial, pausa e telas finais (setas, Enter e Espaço)', () => {
   const g = createGame({ seed: 3 }), log = [], A = acoes(g, log), k = c => teclaDeMenu(g, c, A);
   musica.ligada = true; musica.disponivel = true;
-  // menu inicial: ↓ Enter liga/desliga a música; ↑ Enter começa
+  // menu inicial: ↓ ↓ Enter liga/desliga a música; ↑ ↑ Enter começa
   assert.equal(qualMenu(g.state), 'menu');
   k('ArrowDown'); assert.equal(g.state.menuSel, 1);
+  k('ArrowDown'); assert.equal(g.state.menuSel, 2);
   k('Enter'); assert.equal(musica.ligada, false);
   k('Enter'); assert.equal(musica.ligada, true);
-  k('ArrowUp'); k('Enter');
+  k('ArrowUp'); k('ArrowUp'); k('Enter');
   assert.equal(g.state.mode, 'intro');
   // durante a partida, os menus não roubam teclas
   ate(g, () => g.state.mode === 'play');
