@@ -307,19 +307,29 @@ def copas():
             s += vwrap(y, f'<g transform="translate({x:.1f} 0)">{copa}</g>', 30, CH)
     return svg('Copas da mata (ladrilho que se repete na vertical)', s, CW, CH, fundo=MATA)
 
+# Linha de emenda: o ladrilho das copas termina reto em y = EMENDA desta faixa (cenario.js alinha).
+# Sem nenhum retângulo chapado (era ele que cortava as copas numa linha reta): uma fileira de trás,
+# com as copas atravessando a emenda e encostadas umas nas outras, esconde o corte do ladrilho; a
+# fileira da frente faz o recorte de baixo. Tudo dentro da faixa (nada cortado nas bordas da imagem)
+# e, abaixo da emenda, no máximo 19 unidades (a franja de 22·s do recorte, na escala mais justa).
+EMENDA = 16
+
 def copa_borda():
     rng = random.Random(73)
     CW, CH = W, 44
-    s = f'<rect x="0" y="0" width="{CW}" height="10" fill="{MATA}"/>'
-    for k in range(-1, 17):
-        x = k * 29 + rng.uniform(-4, 4)
-        y = 10 + (k % 3) * 4 + rng.uniform(-2, 2)
-        rx, ry = rng.uniform(16, 20), rng.uniform(8, 11)
-        s += (f'<ellipse cx="{x:.1f}" cy="{y:.1f}" rx="{rx:.1f}" ry="{ry:.1f}" fill="{MATA}" stroke="{T}" stroke-width="2"/>')
-    s += f'<rect x="0" y="0" width="{CW}" height="8" fill="{MATA}"/>'
-    for k in range(-1, 17):   # brilho de goiva nas folhas da franja
-        x = k * 29 + 3
-        s += f'<path d="M{x-6:.1f} {12 + (k % 3) * 4:.1f}q5 -3 10 -1" stroke="{SOMBRA}" stroke-width=".9" fill="none" stroke-linecap="round"/>'
+    s = ''
+    def copa(x, y, rx, ry, brilho):
+        out = f'<ellipse cx="{x:.1f}" cy="{y:.1f}" rx="{rx:.1f}" ry="{ry:.1f}" fill="{MATA}" stroke="{T}" stroke-width="2"/>'
+        if brilho:
+            out += f'<path d="M{x-rx*.45:.1f} {y-ry*.25:.1f}q{rx*.3:.1f} {-ry*.35:.1f} {rx*.6:.1f} {-ry*.15:.1f}" stroke="{SOMBRA}" stroke-width=".9" fill="none" stroke-linecap="round"/>'
+        return out
+    for k in range(-1, 22):   # fileira de trás: atravessa a emenda (topo ≥ 2, base ≥ emenda + 5)
+        x = k * 23 + rng.uniform(-3, 3)
+        ry = rng.uniform(9.5, 11)
+        s += copa(x, 13.5 + rng.uniform(-1, 1), rng.uniform(16, 19), ry, True)
+    for k in range(-1, 18):   # fileira da frente: o recorte de baixo
+        x = k * 27 + 13 + rng.uniform(-4, 4)
+        s += copa(x, 25 + rng.uniform(-1.5, 1), rng.uniform(13, 16), rng.uniform(7, 8), k % 2 == 0)
     return svg('Franja das copas (fica sobre o recorte de baixo da folhagem)', s, CW, CH)
 
 # ---------------------------------------------------------------- Peças dos eventos e do mangue

@@ -59,7 +59,8 @@ test('sprites: cada tamanho é convertido uma vez só, mesmo com pedidos simult�
   // + 6 faixas de cenário + copas + franja das copas
   // folhetos: 9 xilogravuras e o retrato de Schkoppe, os terços e inimigos das montagens (12 + 12 + 3),
   // os 3 retratos da vitória, fugitivos, sol e fumaça (4) e as 6 montagens
-  assert.equal(conversoes() - n0, 24 + 3 + 12 + 2 + 3 + 7 + 8 + (8 + 1 + 2) + (12 + 12 + 3) + 3 + 4 + 6);
+  // + os 4 retratos dos painéis (os 3 líderes nos cartões de ordem e o Schkoppe)
+  assert.equal(conversoes() - n0, 24 + 3 + 12 + 2 + 3 + 7 + 8 + (8 + 1 + 2) + (12 + 12 + 3) + 3 + 4 + 6 + 4);
   const n1 = conversoes();
   await prepararArte(L);
   assert.equal(conversoes(), n1, 'pedir de novo não converte');

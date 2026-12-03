@@ -1,0 +1,85 @@
+{
+ "bancada": {
+  "antes|1366x768|formacao0|nivel0": {
+   "media": 4.4,
+   "p99": 14.1,
+   "pior": 38.8
+  },
+  "depois|1366x768|formacao0|nivel0": {
+   "media": 4.29,
+   "p99": 14,
+   "pior": 36.5
+  },
+  "antes|1366x768|formacao0|nivel3": {
+   "media": 3.16,
+   "p99": 12.9,
+   "pior": 36.4
+  },
+  "depois|1366x768|formacao0|nivel3": {
+   "media": 3.21,
+   "p99": 12.9,
+   "pior": 34.9
+  },
+  "antes|1366x768|mata1|nivel0": {
+   "media": 5.72,
+   "p99": 15.5,
+   "pior": 35.4
+  },
+  "depois|1366x768|mata1|nivel0": {
+   "media": 5.71,
+   "p99": 15.6,
+   "pior": 36.5
+  },
+  "antes|1366x768|mata1|nivel3": {
+   "media": 3.94,
+   "p99": 13.6,
+   "pior": 35.9
+  },
+  "depois|1366x768|mata1|nivel3": {
+   "media": 3.91,
+   "p99": 13.2,
+   "pior": 34.5
+  },
+  "antes|1920x1080|formacao0|nivel0": {
+   "media": 7.04,
+   "p99": 24.3,
+   "pior": 53.8
+  },
+  "depois|1920x1080|formacao0|nivel0": {
+   "media": 7.12,
+   "p99": 23.9,
+   "pior": 52.1
+  },
+  "antes|1920x1080|formacao0|nivel3": {
+   "media": 4.62,
+   "p99": 22.5,
+   "pior": 54.9
+  },
+  "depois|1920x1080|formacao0|nivel3": {
+   "media": 4.98,
+   "p99": 22.6,
+   "pior": 92.6
+  },
+  "antes|1920x1080|mata1|nivel0": {
+   "media": 9.58,
+   "p99": 26.8,
+   "pior": 54.1
+  },
+  "depois|1920x1080|mata1|nivel0": {
+   "media": 9.63,
+   "p99": 26.2,
+   "pior": 53.9
+  },
+  "antes|1920x1080|mata1|nivel3": {
+   "media": 6,
+   "p99": 22.9,
+   "pior": 52.5
+  },
+  "depois|1920x1080|mata1|nivel3": {
+   "media": 6.08,
+   "p99": 23.2,
+   "pior": 49.7
+  }
+ },
+ "console": []
+}

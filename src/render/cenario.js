@@ -2,8 +2,10 @@
 //
 // O chão vive no ESPAÇO DA ROTA: cada trecho ocupa o seu intervalo de distância percorrida
 // (route.js: distanceAt), e o ponto da rota sob o centro da tropa é sempre a distância do instante
-// atual. Assim o trecho sob a tropa é o trecho das regras, e o próximo entra pelo alto antes de a
-// tropa chegar nele. Depois do fim da rota vem o mar diante de Recife.
+// atual. A âncora é o FUNDO DA TROPA (correção C3, decisão do autor): no instante em que o trecho
+// muda, a borda entalhada, com os dentes, já passou a tropa inteira, e todo o chão sob a tropa é o
+// do trecho das regras (antes, ancorado no centro, o chão velho ficava ~1,2 s sob as fileiras de
+// trás). O próximo trecho entra pelo alto antes de a tropa chegar nele. Depois do fim da rota vem o mar diante de Recife.
 //
 // Cada cenário é uma faixa vertical pronta (cenario-*.svg, convertida UMA vez na largura do campo e
 // na densidade da camada) que só é deslocada: por quadro, só cópias de imagem. Entre dois trechos,
@@ -21,7 +23,8 @@ import { makeRng } from '../engine/random.js';
 // etapa 3): o próximo trecho aparece no alto ~10 unidades antes (era ~19), e o chão ainda anda bem
 // mais devagar que as ameaças (no máximo 96 px/s contra 153 px/s ou mais).
 export const SCROLL = 60;
-export const MAR_DEPOIS = 4;       // o mar começa esta distância depois do fim da rota
+export const MAR_DEPOIS = 4;
+const BANDA = 18;                  // meia altura da borda entalhada entre dois chãos (×s)       // o mar começa esta distância depois do fim da rota
 const D_FIM = distanceAt(DUR);
 
 export const CENARIOS = { boqueirao: C.terra, campo: C.terra, mata: C.mata, mangue: C.lama, recife: C.couro, mar: C.anil };
@@ -61,7 +64,8 @@ function faixa(nome, L, dpr) {
 // Geometria comum (exportada para os testes e para os eventos).
 export function geometria(L, t) {
   const pxD = SCROLL * L.s, dNow = distanceAt(Math.max(0, t));
-  const ancora = L.troop.y + L.troop.h / 2;                  // centro da tropa = distância atual
+  // fundo da tropa = distância atual, com folga para os dentes da borda
+  const ancora = L.troop.y + L.troop.h + 0.9 * BANDA * L.s;
   return { pxD, dNow, ancora, yDe: d => ancora - (d - dNow) * pxD };
 }
 
@@ -86,7 +90,7 @@ function ladrilhar(X, img, L, ya, yb, y0, px, cor) {
 export function desenharChao(X, L, t, px = L.DPR) {
   const f = L.field, top = f.y, bot = f.y + f.h, g = geometria(L, t);
   const dTop = g.dNow + (g.ancora - top) / g.pxD, dBot = g.dNow - (bot - g.ancora) / g.pxD;
-  const y0 = g.yDe(0), banda = 18 * L.s;
+  const y0 = g.yDe(0), banda = BANDA * L.s;
   const img = cen => faixa('cenario-' + cen, L, px);
   for (const fx of FAIXAS) {
     if (fx.d1 <= dBot || fx.d0 >= dTop) continue;
@@ -113,11 +117,13 @@ export function desenharChao(X, L, t, px = L.DPR) {
 }
 
 // ---------------- Copas da mata ----------------
-// Entrada suave de um terreno (0..1) pelo tempo: a mesma função de antes (área das copas).
+// Entrada suave de um terreno (0..1) pelo tempo. Entra como antes (0,6 s antes do trecho) e sai
+// ANTES do fim (correção C3): em to já vale 0, e nada da mata fica no trecho seguinte. Não há
+// ameaça escondida nesse último 0,6 s (a janela visível da mata é de pelo menos 1 s).
 export function presence(t, terrainId) {
   let a = 0;
   for (const s of SEGMENTS) if (s.terrain === terrainId) {
-    const k = Math.min(t - s.from + 0.6, s.to - t + 0.6) / 0.6;
+    const k = Math.min(t - s.from + 0.6, s.to - t) / 0.6;
     a = Math.max(a, Math.max(0, Math.min(1, k)));
   }
   return a;
@@ -142,7 +148,8 @@ export function desenharCopas(X, L, t, px = L.DPR) {
   // as copas correm a 60% da velocidade do chão (estão mais perto da câmera)
   ladrilhar(X, copa, L, top, top + h, top + ((g.dNow * g.pxD * 0.6) % (copa ? copa.cssH : 1)), px, C.mata);
   if (borda) {
-    const bh = borda.cssH, by = top + h - bh * (10 / 44);
+    // a emenda da franja (y = 16 de 44 em copa-borda.svg) fica sobre o corte reto do ladrilho
+    const bh = borda.cssH, by = top + h - bh * (16 / 44);
     X.drawImage(borda, f.x, Math.round(by * px) / px, f.w, bh);
   }
   X.restore();

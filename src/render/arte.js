@@ -3,8 +3,8 @@
 // Se o tamanho muda (janela, tela cheia), o pacote novo é preparado em segundo plano e,
 // enquanto isso, o anterior é desenhado redimensionado. Voltar a um tamanho já usado não converte nada.
 
-import { TERCOS, INIMIGOS, PELES, GRISALHO, C } from '../art/paleta.js';
-import { carregarSprites, preparar, fabricar, contornar, ACABADO } from '../art/sprites.js';
+import { TERCOS, INIMIGOS, PELES, GRISALHO, C, RETRATOS, TOM_RETRATO } from '../art/paleta.js';
+import { carregarSprites, preparar, variante, fabricar, contornar, ACABADO } from '../art/sprites.js';
 import { makeRng } from '../engine/random.js';
 import { makeCanvas } from './ctx.js';
 import { SPRITES_CENARIO, prepararCenarios } from './cenario.js';
@@ -66,6 +66,7 @@ async function montar(L, k) {
   const marca = preparar('marca-schkoppe', P.marca, DPR, ACABADO);
   const nuvem = preparar('fumaca', P.nuvem, DPR, { textura: true });
   const all = x => Promise.all(x);
+  await prepararRetratosDosPaineis(L);
   await prepararFolhetos(L);   // xilogravuras dos folhetos (as folhas saem na primeira vez em que aparecem)
   await prepararCenarios(L);   // as faixas de chão na densidade da tela (o nível 2 prepara a sua quando precisa)
   return {
@@ -78,6 +79,14 @@ async function montar(L, k) {
     carimbo: Object.fromEntries(['Perfeito', 'Bom', 'Erro'].map(g => [g, carimbo(g, L.s, DPR)]))
   };
 }
+
+// ---------- Retratos dos painéis ----------
+// O do líder em cada cartão de ordem e o pequeno do Schkoppe, no tamanho do layout (convertidos uma
+// vez por tamanho; os painéis só pedem a imagem pronta, com retratoDoPainel).
+const tamDoRetrato = (L, sprite) => sprite === 'retrato-schkoppe' ? L.retratos.schkoppe : L.retratos.cartao;
+export const prepararRetratosDosPaineis = L =>
+  Promise.all(RETRATOS.map(r => preparar(r.sprite, tamDoRetrato(L, r.sprite), L.DPR, { tom: TOM_RETRATO[r.sprite] })));
+export const retratoDoPainel = (L, sprite) => variante(sprite, tamDoRetrato(L, sprite), L.DPR, { tom: TOM_RETRATO[sprite] });
 
 // ---------- Carimbos das notas ----------
 // Carimbo entalhado, só de tinta (decisão do autor): borda dupla irregular, nome em IM Fell e tinta

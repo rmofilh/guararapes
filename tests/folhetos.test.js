@@ -1,5 +1,5 @@
-// Folhetos e telas (estética, etapa 4): os folhetos da partida nunca cobrem a faixa de entrada das
-// ameaças e duram no máximo 2 s; trecho e evento nunca se sobrepõem; os menus funcionam pelo teclado
+// Folhetos e telas (estética, etapa 4, e correção C1): os avisos da partida ficam no alto do campo,
+// pequenos, translúcidos sobre uma ameaça e duram no máximo 1,6 s; trecho e evento nunca se sobrepõem; os menus funcionam pelo teclado
 // (e o clique acerta a opção mesmo com a folha girada); nada é redesenhado a cada quadro; e os textos
 // cabem na folha, com 13 px ou mais.
 
@@ -13,7 +13,7 @@ import { carregarArte, prepararArte } from '../src/render/arte.js';
 import { computeLayout } from '../src/render/layout.js';
 import { draw } from '../src/render/renderer.js';
 import { folhasDesenhadas, criarFolheto } from '../src/art/folheto.js';
-import { avisos, AVISO, varalDaPartida, folhetoAviso, opcoesAviso, relogioTelas, andarTelas, reiniciarTelas, desenharTelas, opcaoSob,
+import { avisos, AVISO, varalDaPartida, folhetoAviso, opcoesAviso, relogioTelas, andarTelas, reiniciarTelas, desenharTelas, opcaoSob, desenharAvisos,
   varalDasTelas, folhetoGrande, impulsoGrande } from '../src/render/folhetos.js';
 import { teclaDeMenu, qualMenu } from '../src/game/menus.js';
 import { createGame } from '../src/game/battle.js';
@@ -34,41 +34,66 @@ const todosOsAvisos = () => [
   ...DRAWN.map((kind, j) => ({ tipo: 'evento', kind, k: 6 + j }))
 ];
 
-test('folhetos da partida: nunca cobrem a faixa de entrada, em nenhuma das 4 resoluções', async () => {
+test('avisos da partida: no alto do campo, abaixo da barra de progresso, sem descer além do teto (4 resoluções)', async () => {
   await carregarArte();
   for (const [W, H] of SIZES) {
     const L = computeLayout(W, H, 1);
     await prepararArte(L);
-    const v = varalDaPartida(L);
+    const v = varalDaPartida(L), teto = L.strip.h + 0.24 * H;   // o quarto de cima do campo
+    // o pregador (a única peça acima do barbante) fica abaixo da barra de progresso
+    assert.ok(v.y - todosOsAvisos().reduce((m, a) => Math.max(m, folhetoAviso(L, a).pregador.h), 0) * 0.55 >= L.strip.h, `${W}×${H}: pregador sobre a barra`);
     for (const a of todosOsAvisos()) {
-      const f = folhetoAviso(L, a), o = opcoesAviso(f, a);
-      // o pregador (a única peça acima do barbante) fica abaixo de H/3 e de onde as ameaças entram
-      assert.ok(v.y - f.pregador.h * 0.55 >= H / 3 && v.y - f.pregador.h * 0.55 > L.laneTop, `${W}×${H}: varal em ${v.y}`);
+      const f = folhetoAviso(L, a), o = opcoesAviso(f, a, L);
+      assert.ok(f.largura <= 0.3 * L.field.w + 1, `${W}×${H}: aviso com ${f.largura} px (60% do de antes = ${0.3 * L.field.w})`);
       for (let e = 0; e <= AVISO.dur + 0.05; e += 0.01) {
         const ps = f.pose(e, o);
         if (!ps.visivel) continue;
         const cs = f.cantos({ px: v.px, y: v.y, ps });
-        // a folha só aparece abaixo do barbante (recorte), dentro do campo e acima da linha de impacto
+        // com o recorte, a folha só aparece abaixo do barbante
         const ys = cs.map(c => Math.max(c[1], v.y)), xs = cs.map(c => c[0]);
-        assert.ok(Math.min(...ys) >= H / 3, `${W}×${H} ${a.id || a.kind} e=${e.toFixed(2)}`);
-        assert.ok(Math.max(...ys) < L.impactY, `${W}×${H} ${a.id || a.kind}: desce até ${Math.max(...ys).toFixed(0)}, impacto em ${L.impactY.toFixed(0)}`);
+        assert.ok(Math.min(...ys) >= L.strip.h, `${W}×${H} ${a.id || a.kind} e=${e.toFixed(2)}: cobre a barra`);
+        assert.ok(Math.max(...ys) <= teto, `${W}×${H} ${a.id || a.kind} e=${e.toFixed(2)}: desce até ${Math.max(...ys).toFixed(0)} (teto ${teto.toFixed(0)})`);
         assert.ok(Math.min(...xs) >= L.field.x && Math.max(...xs) <= L.field.x + L.field.w, `${W}×${H} ${a.id || a.kind}: sai do campo`);
       }
     }
   }
 });
 
-test('folhetos da partida: cada um dura no máximo 2 s (a folha já subiu no fim)', async () => {
+test('avisos da partida: duram no máximo 1,6 s (a folha já subiu no fim)', async () => {
   await carregarArte();
   const L = computeLayout(1366, 768, 1);
   await prepararArte(L);
-  assert.ok(AVISO.dur <= 2);
+  assert.ok(AVISO.dur <= 1.6);
   for (const a of todosOsAvisos()) {
-    const f = folhetoAviso(L, a), o = opcoesAviso(f, a);
+    const f = folhetoAviso(L, a), o = opcoesAviso(f, a, L);
     assert.equal(f.pose(AVISO.dur, o).visivel, false);
     assert.equal(f.pose(-0.01, o).visivel, false);
   }
-  for (let sd = 1; sd <= 300; sd++) for (const a of avisos(scheduleEvents(makeRng(sd)))) assert.ok(a.fim - a.inicio <= 2);
+  for (let sd = 1; sd <= 300; sd++) for (const a of avisos(scheduleEvents(makeRng(sd)))) assert.ok(a.fim - a.inicio <= 1.6 + 1e-9);
+});
+
+test('avisos da partida: translúcidos (30%) com uma ameaça desenhada por baixo; escondida na mata não conta', async () => {
+  await carregarArte();
+  for (const [W, H] of SIZES) {
+    const L = computeLayout(W, H, 1);
+    await prepararArte(L);
+    const a = avisos([])[1];   // campo aberto, em 20 s
+    // ameaça na coluna do centro, com os pés logo abaixo da folha durante todo o aviso
+    const sob = (extra = {}) => ({ col: 4, type: 1, t0: a.inicio - 0.3, t1: a.inicio + 40, visibleFrom: a.inicio - 0.3, ...extra });
+    const rodar = threats => {
+      reiniciarTelas();
+      let r = null;
+      for (let t = a.inicio; t < a.inicio + 0.9; t += DT) r = desenharAvisos(fakeContext(), L, { mode: 'play', t, agenda: [], threats }) || r;
+      return r;
+    };
+    assert.ok(Math.abs(rodar([sob()]).alfa - 0.3) < 0.02, `${W}×${H}: com ameaça por baixo`);
+    assert.equal(rodar([]).alfa, 1, `${W}×${H}: sem ameaça`);
+    assert.equal(rodar([sob({ visibleFrom: a.inicio + 30 })]).alfa, 1, `${W}×${H}: ameaça escondida não conta`);
+    // longe dos lados da folha, também não
+    assert.equal(rodar([sob({ col: 0 }), sob({ col: 9 })].filter(th => {
+      const x = L.troop.x + th.col * L.troop.pitchX; return x < L.field.x + L.field.w * 0.3 || x > L.field.x + L.field.w * 0.7;
+    })).alfa, 1, `${W}×${H}: ameaça ao lado`);
+  }
 });
 
 test('trecho e evento nunca se sobrepõem, e o evento tem prioridade: entra na hora', () => {

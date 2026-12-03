@@ -63,6 +63,10 @@ export const RETRATOS = [
   { sprite: 'retrato-schkoppe', nome: 'Sigismund von Schkoppe', papel: 'evento e painel do LVQ' }
 ];
 
+// Tom de pele de cada retrato (o mesmo nos folhetos e nos painéis).
+export const TOM_RETRATO = { 'retrato-vidal': PELES.vidal[1], 'retrato-henrique-dias': PELES.henrique[1],
+  'retrato-camarao': PELES.camarao[1], 'retrato-schkoppe': PELES.wic[0] };
+
 export const CHAOS = [
   { id: 'boqueirao', sprite: 'chao-boqueirao', nome: 'Boqueirão' },
   { id: 'campo', sprite: 'chao-campo', nome: 'Campo aberto' },

@@ -52,6 +52,8 @@ function checkTexts(recs, label) {
     assert.ok(x0 >= b.x + PAD - EPS && x0 + w <= b.x + b.w - PAD + EPS, `${where}: sai pela lateral`);
     assert.ok(r.y - 0.8 * size >= b.y - EPS && r.y + 0.25 * size <= b.y + b.h + EPS, `${where}: sai por cima/baixo`);
     assert.ok(est / r.maxW <= 1.15, `${where}: comprimido ${(est / r.maxW).toFixed(2)}×`);
+    // painéis laterais (etapa 5): nenhum texto abaixo de 13 px
+    if (b.id && b.id !== 'field') assert.ok(size >= 13 - 1e-9, `${where}: ${size.toFixed(1)} px`);
   }
   assert.ok(n > 40, `${label}: só ${n} textos registrados`);
 }

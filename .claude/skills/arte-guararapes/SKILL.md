@@ -64,6 +64,7 @@ Cada soldado sorteia um tom do seu grupo e o mantém pela partida inteira.
 - **IM Fell English** (regular e itálico) para títulos, folhetos, nomes de trecho, eventos e cartões de ordem. Ela reproduz tipos de impressão do século XVII.
 - **EB Garamond** para os textos menores dos painéis.
 - **Números do placar e dos gráficos** (tempo, pontos, porcentagens, m, energia) precisam de **largura fixa**, para não "dançarem". Se a fonte não tiver algarismos tabulares no canvas, desenhe dígito a dígito em caixas de largura fixa.
+- **Os números saem sempre em EB Garamond** (decisão do autor, etapa 5): os algarismos padrão dela são modernos (lining) e tabulares. Os da IM Fell são antigos: o "1" parece um "I", e "1:13" se lê "I:I3". A IM Fell continua nos títulos; quando um título tem números (como "100 × 100"), só os algarismos saem em EB Garamond.
 - **Baixe os arquivos `.woff2` para `assets/fonts/`** e carregue com `@font-face`. O jogo não pode depender da internet para as fontes. Espere `document.fonts.load(...)` antes do primeiro quadro.
 - Tamanho mínimo de texto: 13 px na resolução real.
 
@@ -94,7 +95,7 @@ O formato de trabalho é este:
   - grade ~25% mais larga e ~17,5% mais alta que a original, para as fileiras não se espremerem;
   - os tempos das ameaças não mudam; a tropa inteira cabe no campo e fica longe da faixa de entrada nas 4 resoluções testadas;
 - inimigo: ~1,5 vez o soldado; a artilharia, maior, na mesma escala;
-- retratos: 100 a 140 px.
+- retratos: 100 a 140 px **nos folhetos**. Nos painéis, eles são menores (decisão do autor, etapa 5): ~54 px de largura nos cartões de ordem e ~34 px no do Schkoppe, em 1366×768.
 
 **Nesse tamanho, quem lê é a silhueta.** Cada personagem precisa ser reconhecível só pelo contorno: o que está na cabeça, a arma e a cor de destaque.
 
@@ -212,7 +213,14 @@ Toda mensagem é um **folheto de cordel preso num barbante**, a mesma peça em t
 | Pausa | grande |
 | Vitória e as duas derrotas | grande |
 
-**Durante a partida**, os folhetos são pequenos, ficam no **terço central do campo**, **nunca cobrem a faixa de cima** (por onde as ameaças entram) e duram até ~2 s.
+**Durante a partida** (regra nova, correção C1 do autor), os avisos de trecho e de evento:
+- ficam **pendurados no barbante rente ao topo do campo**, logo abaixo da barra de progresso;
+- têm cerca de **60% do tamanho da etapa 4**, e a folha nunca desce além do quarto de cima do campo;
+- ficam **translúcidos (30%)** enquanto uma ameaça desenhada passa por baixo deles e voltam ao normal quando ela sai (as ameaças escondidas na mata não contam);
+- duram no máximo **1,6 s** e entram em fila, com o **evento tendo prioridade**;
+- mostram, no trecho, o ícone, o nome e "Trecho N de 6"; no evento, o ícone e o nome. A descrição do evento fica no painel do Schkoppe (decisão do autor).
+
+Antes, eles ficavam no terço central e nunca cobriam a faixa de cima; no meio do campo, atrapalhavam ver o que vinha, principalmente na mata.
 
 A **apresentação embutida** (etapa futura) usará o mesmo folheto como slide.
 
@@ -223,10 +231,9 @@ Como foi feito (etapa 4):
 - **O balanço** é um pêndulo amortecido em forma fechada: a pose é função pura do tempo, então a pausa congela o folheto e as capturas saem iguais.
 - **Telas grandes** (menu, largada, pausa, finais): ficam penduradas num barbante que atravessa o campo, logo abaixo da faixa da rota. Atrás delas há um véu chapado de papel sombra.
   - Quando a tela troca, a anterior sobe ou é puxada para o lado.
-- **Avisos da partida** (trecho e evento): ficam num varal fixo logo abaixo de H/3.
+- **Avisos da partida** (trecho e evento): na etapa 4, num varal logo abaixo de H/3; depois da correção C1, no varal rente ao topo (veja acima).
   - O folheto **desce a partir do barbante** e nada é desenhado acima dele (decisão do autor).
-  - Dura **1,9 s** no total.
-  - Os avisos entram **em fila**: se um evento começa junto com um trecho, o dele vem logo depois, nunca por cima.
+  - Nomes longos (como "Boqueirão dos Guararapes") quebram em duas linhas, em vez de ficar abaixo de 13 px.
   - Não roubam teclas.
 - **Menus** (decisão do autor):
   - menu inicial: **Começar a batalha** e **Música: ligada/desligada**;
@@ -260,9 +267,12 @@ Como foi feito (etapa 3):
 - **Faixas prontas:** cada cenário é uma faixa vertical que se repete sem emenda (`cenario-*.svg`, gerados por `tools/arte-cenarios.py`), convertida uma vez na largura do campo.
 - **Faixa central calma:** de 24% a 76% da largura, por baixo das pistas. Os elementos grandes (encostas, canaviais, troncos, raízes, casario) ficam só nos 24% de cada borda.
 - **O chão vive no espaço da rota:** o trecho sob a tropa é sempre o trecho das regras, e o próximo entra pelo alto antes de a tropa chegar nele.
+  - **Âncora no fundo da tropa** (correção C3, decisão do autor): no instante em que o trecho muda, a borda entalhada já passou a tropa inteira. Antes, ancorada no centro, o chão velho (o verde da mata) ficava ~1,2 s sob as fileiras de trás. Efeito colateral aceito: o próximo chão aparece no alto um pouco mais cedo.
 - **Velocidade do chão:** 60 px por unidade de distância (`SCROLL`, decisão do autor na etapa 3; era 34). O próximo trecho aparece no alto só ~10 unidades antes, e o chão continua bem mais lento que as ameaças. Para a mata não aparecer antes das copas, **acelere o chão; nunca ponha copas de enfeite**: a área coberta é só a da regra de visibilidade.
 - **Transição:** uma borda entalhada irregular, com um traço de goiva em tinta, fixa no chão.
 - **Mata:** as copas cobrem **exatamente** a área da folhagem de antes, porque a regra de visibilidade não pode mudar.
+  - **Saída antes do fim** (correção C3): as copas somem por completo até o fim do trecho de mata (o fade fica em `[to − 0,6 s, to]`, não depois). Nesse último 0,6 s não existe ameaça escondida, porque a janela visível da mata é de pelo menos 1 s.
+  - **Franja sem faixa chapada** (correção C2): a linha de copas cortadas vinha dos retângulos chapados da franja (`copa-borda.svg`), não da emenda do ladrilho. A franja agora tem duas fileiras de copas, sem retângulo: a de trás atravessa a linha onde o ladrilho termina e a esconde, e a da frente faz o recorte de baixo.
 - **Canavial:** cana vista de cima, com colmos retos e segmentados (nós em tinta) e folhas longas e finas caindo em arco para os lados. Nada de folhas em "V", que lembram pinheiral (decisão do autor, etapa 3).
 - **Recife:** o chão de Recife é escolhido pelo trecho (na rota, o terreno dele é `campo`).
   - O centro é calmo como nos outros trechos: pedras pequenas de baixo contraste sob as pistas. O casario, a água do canal e os detalhes ficam nas bordas, e a ponte cruza a rua no mesmo tom (decisão do autor, etapa 3).
@@ -297,6 +307,28 @@ Como foi feito (etapa 3):
 - **Cartões de ordem:** o retrato do líder, a miniatura da formação e a tecla como um **carimbo**.
 - **Painel do Schkoppe:** o retrato dele pequeno, com as barras em laranja da WIC.
 
+Como foi feito (etapa 5):
+- **Moldura:** papel, filete duplo de tinta e a mesma vinheta nas quatro cantoneiras (losango entalhado e duas folhinhas), pronta numa imagem por tamanho de bloco.
+- **Tipografia e números:**
+  - títulos e números grandes em IM Fell; textos em EB Garamond; nenhum texto abaixo de 13 px;
+  - todos os números (tempo, pontos, %, m, energia, estatísticas) em **EB Garamond, com algarismos modernos e largura fixa**: cada algarismo numa caixa da largura do "0" (`numeroFixo`, fonte `fN`);
+- **Barras entalhadas:** papel, preenchimento chapado, entalhes a cada 10% e contorno de tinta.
+  - O ruído marca a zona de perigo (acima de 30%) com hachura de urucum e um entalhe no limiar.
+  - A memória marca a zona abaixo de 50%.
+- **Ordens:** cada cartão traz o retrato do líder, a tecla como carimbo no canto do retrato, a miniatura e a barra de m na cor do terço, a arma, o líder e o inimigo que vence. O ativo tem fundo e filete duplo na cor do terço.
+- **Gráficos limpos:** caixa de papel com filete de tinta e linhas nítidas.
+  - m(t): uma linha por terço, nas cores dos terços, com a ativa mais grossa e por cima.
+  - Energia: a linha em tinta, e o valor atual na linha do título, nunca sobre o gráfico.
+- **Cores dos painéis:**
+  - W: urucum para positivo e anil para negativo, sobre papel;
+  - Schkoppe: as barras em laranja da WIC (a maior cheia, as outras em laranja claro);
+  - a legenda do gráfico de m com amostras nas cores dos terços e o texto em tinta (aprovado pelo autor);
+  - o combo numa placa ocre com texto de tinta, porque texto ocre sobre papel não se lê (aprovado pelo autor);
+  - na prontidão e no ruído, a porcentagem fica à direita da barra, e o rótulo ocupa a linha toda (aprovado pelo autor);
+  - os rótulos da barra de progresso ("Boqueirão", "Recife") também respeitam os 13 px (aprovado pelo autor);
+  - a tela cheia é um botão-carimbo.
+- **Sem custo novo por quadro:** os blocos continuam redesenhados só quando a sua entrada muda. Os retratos são convertidos uma vez por tamanho, e a entrada do bloco registra se já estão prontos.
+
 ## 11. Processo de trabalho
 
 1. **Catálogo:** crie e mantenha uma página de catálogo (por exemplo `catalogo.html` ou `#catalogo`) que mostre:
@@ -320,7 +352,7 @@ Como foi feito (etapa 3):
 - [ ] As 7 regras de representação foram cumpridas.
 - [ ] Só cores da paleta, e o laranja aparece só no inimigo.
 - [ ] Nenhum texto abaixo de 13 px e nenhum texto saindo do seu bloco.
-- [ ] Nada cobre a faixa de entrada das ameaças durante a partida.
+- [ ] Nada cobre a faixa de entrada das ameaças durante a partida. Desde a correção C1, os avisos ficam no alto, mas translúcidos enquanto uma ameaça passa por baixo.
 - [ ] 60 quadros por segundo, sem filtros de canvas, com sprites pré-convertidos.
 - [ ] Suíte de testes e bots passando, com os mesmos números.
 - [ ] Fontes carregadas localmente, sem depender da internet.

@@ -143,7 +143,7 @@ test('painéis: entrada igual → desenho igual (nenhum painel fica com valor ve
     g.update(DT); g.state.events.length = 0;
     updateEffects(DT, g.net.v, g.state);
     for (const b of blocos) {
-      const sig = entradaDoBloco(b, g.state, g.net, view);
+      const sig = entradaDoBloco(b, g.state, g.net, view, undefined, L);
       const { ctx, log } = gravador();
       setContext(ctx);
       desenharBloco(b, L, g.state, g.net, view);

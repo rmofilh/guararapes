@@ -3,12 +3,14 @@
 // a janela pequena demais. Uma peça só (art/folheto.js), com a folha pronta numa imagem: por quadro,
 // só posição e rotação. Só desenho: nada aqui é lido pelas regras.
 //
-// Durante a partida, os avisos ficam num varal fixo logo abaixo de H/3 (terço central do campo),
-// descem a partir do barbante (nada aparece acima dele), duram 1,9 s e entram em fila: um aviso
-// nunca cobre outro. São função do tempo de jogo (a pausa congela).
+// Durante a partida (correção C1), os avisos são pequenos (60% do tamanho da etapa 4) e ficam num
+// varal rente ao topo do campo, logo abaixo da barra de progresso. Descem a partir do barbante (nada
+// aparece acima dele), duram 1,6 s e entram em fila, com o evento tendo prioridade. Com uma ameaça
+// desenhada por baixo, ficam translúcidos (30%) até ela sair. São função do tempo de jogo (a pausa
+// congela).
 // As telas (menu, pausa, finais) andam no relógio das telas, em tempo real (pausa incluída).
 
-import { C, TERCOS, INIMIGOS, PELES, RETRATOS } from '../art/paleta.js';
+import { C, TERCOS, INIMIGOS, PELES, RETRATOS, TOM_RETRATO } from '../art/paleta.js';
 import { preparar, fabricar, pintar, ACABADO } from '../art/sprites.js';
 import { criarFolheto, alturaDaFolha, FELL, GARAMOND } from '../art/folheto.js';
 import { makeRng } from '../engine/random.js';
@@ -17,7 +19,8 @@ import { EVENTS } from '../game/events.js';
 import { LOSS } from '../game/battle.js';
 import { DUR, INTRO_TIME } from '../config.js';
 import { LEADERS } from '../net/formations.js';
-import { MIN_W, MIN_H } from './layout.js';
+import { MIN_W, MIN_H, ameacaX, ameacaY } from './layout.js';
+import { isVisible } from '../game/spawner.js';
 import { musica } from '../engine/musica.js';
 import { makeCanvas } from './ctx.js';
 
@@ -26,16 +29,16 @@ export const XILOS = ['xilo-emboscada', 'xilo-morro', 'xilo-cana', 'xilo-copa', 
 export const SPRITES_FOLHETOS = [...XILOS, ...RETRATOS.map(r => r.sprite)];
 
 // Avisos da partida: duração total (entra, balança, sai) e intervalo mínimo entre dois.
-export const AVISO = { dur: 1.9, entra: 0.35, sai: 0.35, folga: 0.1 };
+export const AVISO = { dur: 1.6, entra: 0.3, sai: 0.3, folga: 0.1 };
+const TRANSLUCIDO = 0.3;   // opacidade do aviso com uma ameaça por baixo
 const XILO_TRECHO = { boqueirao: 'xilo-morro', campo: 'xilo-cana', mata1: 'xilo-copa', mangue: 'xilo-mangue', mata2: 'xilo-copa', recife: 'xilo-casario' };
-const TOM_RETRATO = { 'retrato-vidal': PELES.vidal[1], 'retrato-henrique-dias': PELES.henrique[1], 'retrato-camarao': PELES.camarao[1], 'retrato-schkoppe': PELES.wic[0] };
 
 // ---------------------------------------------------------------- geometria
-const larguraAviso = L => Math.round(0.5 * L.field.w);
-// Varal da partida: o pregador fica inteiro abaixo de H/3 (a faixa de cima é das ameaças).
+const larguraAviso = L => Math.round(0.6 * 0.5 * L.field.w);
+// Varal da partida: rente ao topo do campo; o pregador fica inteiro abaixo da barra de progresso.
 export function varalDaPartida(L) {
   const W = larguraAviso(L), ph = Math.max(12, W * 0.05);
-  return { W, y: Math.ceil(L.H / 3 + 0.55 * ph + 3 * L.s), x0: L.field.x, x1: L.field.x + L.field.w, px: L.field.x + L.field.w / 2 };
+  return { W, y: Math.ceil(L.strip.h + 0.55 * ph + 2 * L.s), x0: L.field.x, x1: L.field.x + L.field.w, px: L.field.x + L.field.w / 2 };
 }
 // Varal das telas grandes: logo abaixo da faixa da rota, atravessando o campo.
 function varalDasTelas(L) {
@@ -315,9 +318,10 @@ function folhetoAviso(L, a) {
     const E = EVENTS[a.kind];
     const xilo = a.kind === 'sol' ? pr.comp.sol : a.kind === 'fumaca' ? pr.comp.fumaca : a.kind === 'mercenarios' ? pr.comp.fugitivos
       : a.kind === 'schkoppe' ? pr.xilo.schkoppe : pr.xilo['xilo-morro'];
-    spec = { titulo: E.name, subtitulo: E.line, xilo, corTitulo: E.side === 'contra' ? C.urucum : C.mata };
+    // só o ícone e o nome (decisão do autor): a descrição fica no painel do Schkoppe
+    spec = { titulo: E.name, xilo, corTitulo: E.side === 'contra' ? C.urucum : C.mata };
   }
-  return folheto(k, { ...spec, largura: W, xiloAlt: Math.round(0.27 * W), tamTitulo: tam(W, 0.105), tamSub: tam(W, 0.048), dpr: L.DPR, seed: 13 + a.k });
+  return folheto(k, { ...spec, largura: W, xiloAlt: Math.round(0.25 * W), tamTitulo: tam(W, 0.11), tamSub: tam(W, 0.05), dpr: L.DPR, seed: 13 + a.k });
 }
 
 // ---------------------------------------------------------------- avisos durante a partida
@@ -329,13 +333,38 @@ export function desenharAvisos(X, L, game) {
   const f = folhetoAviso(L, a);
   if (!f) return null;
   const v = varalDaPartida(L), e = game.t - a.inicio;
-  const o = opcoesAviso(f, a);
-  const ps = f.desenhar(X, { px: v.px, y: v.y, x0: v.x0, x1: v.x1, e, ...o });
-  return { f, v, ps, e, a };
+  const o = opcoesAviso(f, a, L);
+  const alfa = alfaDoAviso(L, game, a, f, v, f.pose(e, o));
+  const ps = f.desenhar(X, { px: v.px, y: v.y, x0: v.x0, x1: v.x1, e, ...o, alfa });
+  return { f, v, ps, e, a, alfa };
 }
-export function opcoesAviso(f, a) {
+export function opcoesAviso(f, a, L) {
   return { entra: AVISO.entra, saida: AVISO.dur - AVISO.sai, sai: AVISO.sai, modo: 'cima', queda: f.altura + f.alca + 8,
-    recorte: true, impulso: 0.75, sentido: a.k % 2 ? -1 : 1 };
+    recorte: true, impulso: L ? f.impulsoQueCabe(L.field.w / 2 - 2, 0.75) : 0.75, sentido: a.k % 2 ? -1 : 1 };
+}
+
+// Translucidez: alguma ameaça DESENHADA passa por baixo da folha? (as escondidas na mata não
+// contam, para não denunciar o inimigo). O alfa vai a 30% e volta em ~0,15 s, no tempo de jogo.
+const estadoAlfa = { k: -1, alfa: 1, t: 0 };
+function ameacaSob(L, game, f, v, ps) {
+  if (!ps.visivel || !game.threats) return false;
+  const cs = f.cantos({ px: v.px, y: v.y, ps });
+  const x0 = Math.min(...cs.map(c => c[0])), x1 = Math.max(...cs.map(c => c[0]));
+  const y0 = v.y, y1 = Math.max(...cs.map(c => c[1]));
+  for (const th of game.threats) {
+    if (th.done || !isVisible(th, game.t)) continue;
+    const w = th.type === 2 ? L.troop.artilleryW : L.troop.enemyW, x = ameacaX(L, th), y = ameacaY(L, th, game.t);
+    if (x + w / 2 > x0 && x - w / 2 < x1 && y + 0.4 * w > y0 && y - 1.5 * w < y1) return true;
+  }
+  return false;
+}
+function alfaDoAviso(L, game, a, f, v, ps) {
+  if (estadoAlfa.k !== a.k) { estadoAlfa.k = a.k; estadoAlfa.alfa = 1; estadoAlfa.t = game.t; }
+  const dt = Math.max(0, Math.min(0.1, game.t - estadoAlfa.t)), alvo = ameacaSob(L, game, f, v, ps) ? TRANSLUCIDO : 1;
+  estadoAlfa.t = game.t;
+  const passo = dt * (1 - TRANSLUCIDO) / 0.15;
+  estadoAlfa.alfa = alvo < estadoAlfa.alfa ? Math.max(alvo, estadoAlfa.alfa - passo) : Math.min(alvo, estadoAlfa.alfa + passo);
+  return estadoAlfa.alfa;
 }
 export { folhetoAviso };
 
@@ -433,5 +462,5 @@ export function desenharPequena(X, L, DPR) {
 }
 
 // Para os testes e as capturas.
-export function reiniciarTelas() { aberta = null; saindo = null; geo = null; }
+export function reiniciarTelas() { aberta = null; saindo = null; geo = null; estadoAlfa.k = -1; }
 export const folhetosEmCache = () => folhetos.size;

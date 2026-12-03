@@ -53,6 +53,23 @@ export const soldierWidth = H => TROPA.sold * troopCell(H);
 export const enemyWidth = H => 1.5 * soldierWidth(H);
 export const artilleryWidth = H => enemyWidth(H) * 80 / 48;
 
+// Cartões do painel de ordens (um por terço) e o tamanho do retrato do líder em cada um. Pura: o
+// mesmo tamanho é preparado na carga (arte.js) e desenhado pelos painéis (hud.js).
+export const RETRATO_ALT = 140 / 120;   // altura / largura dos retratos (viewBox 120 × 140)
+export function cartoesDeOrdem(b, k) {
+  const top = b.y + 28 * k, avail = b.y + b.h - 8 * k - top, gap = 6 * k;
+  const ch = Math.min(86 * k, (avail - 2 * gap) / 3), cw = b.w - 20 * k, cx = b.x + 10 * k;
+  const retrato = Math.round(Math.min(54 * k, (ch - 10 * k) / RETRATO_ALT));
+  return { retrato, cartoes: [0, 1, 2].map(i => ({ x: cx, y: top + i * (ch + gap), w: cw, h: ch })) };
+}
+
+// Posição de uma ameaça na pista (px CSS): centro da coluna e os pés, no instante t.
+export const ameacaX = (L, th) => L.troop.x + th.col * L.troop.pitchX + L.troop.cell / 2;
+export function ameacaY(L, th, t) {
+  const p = Math.max(0, Math.min(1, (t - th.t0) / (th.t1 - th.t0)));
+  return L.laneTop + (L.impactY - L.laneTop) * p;
+}
+
 let memo = null;
 export function computeLayout(W, H, DPR = 1) {
   if (memo && memo.W === W && memo.H === H && memo.DPR === DPR) return memo;
@@ -88,11 +105,14 @@ export function computeLayout(W, H, DPR = 1) {
   const laneTop = strip.h + 28 * s;                                         // onde as ameaças surgem
   const impactY = troop.y - 8 * s;                                          // linha de impacto
 
+  // retratos dos painéis: o do líder em cada cartão de ordem e o pequeno do Schkoppe
+  const retratos = { cartao: cartoesDeOrdem(left.orders, k).retrato, schkoppe: Math.round(34 * k) };
+
   const c = right.clock, fb = 22 * k;
   const fsButton = { x: c.x + c.w - fb - 8 * k, y: c.y + 8 * k, w: fb, h: fb };
 
   memo = {
-    W, H, DPR, g, s, k, tooSmall, field, strip, troop, laneTop, impactY, fsButton,
+    W, H, DPR, g, s, k, tooSmall, field, strip, troop, laneTop, impactY, fsButton, retratos,
     left, right, blocks: [field, ...Object.values(left), ...Object.values(right)]
   };
   return memo;

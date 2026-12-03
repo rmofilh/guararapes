@@ -86,6 +86,8 @@ Na etapa 4, todas as mensagens viraram folhetos pendurados: menu, largada, aviso
 
 Capturas:
 - folhetos e telas, com GIFs (os GIFs ficam só no disco, fora do Git): `node tools/capturas-folhetos.mjs http://localhost:8080`, com saída em `docs/capturas/estetica-4/`;
+- correções C1–C3 (avisos no alto, copas da mata, chegada a Recife): `node tools/capturas-correcoes.mjs http://localhost:8080`, com saída em `docs/capturas/correcoes/`;
+- painéis laterais, com antes e depois e a bancada de desempenho: `node tools/capturas-paineis.mjs http://localhost:8080 docs/capturas/estetica-5 [endereço-da-versão-de-antes]`, com saída em `docs/capturas/estetica-5/`;
 - cenários, eventos e desempenho: `node tools/capturas-cenarios.mjs http://localhost:8080`, com saída em `docs/capturas/estetica-3/`;
 - jogo (tropa e inimigos): `node tools/capturas-jogo.mjs http://localhost:8080`, com saída em `docs/capturas/estetica-2/`;
 - catálogo da etapa 1: `node tools/capturas-catalogo.mjs http://localhost:8080`, com saída em `docs/capturas/estetica-1/`.
@@ -121,9 +123,9 @@ src/
   debug/shots.js    cenas para capturas de tela e bancada de desempenho
   render/           desenho (só lê o estado)
     ctx.js            contexto de desenho (trocável por um falso nos testes)
-    theme.js          paleta e fontes
+    theme.js          paleta e fontes (IM Fell nos títulos, EB Garamond nos textos)
     layout.js         computeLayout(W, H): campo, tropa, blocos laterais, escala
-    primitives.js     painel, texto, barra, miniatura de formação
+    primitives.js     moldura com vinhetas, texto, números de largura fixa, barra entalhada, miniatura, tecla-carimbo
     arte.js           sprites prontos para o tamanho atual (convertidos uma vez por tamanho)
     troop.js          a tropa: um soldado por neurônio, transições ligadas à rede, golpes
     effects.js        poeira, fumaça, lascas, carimbos das notas, tremor

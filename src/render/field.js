@@ -12,17 +12,14 @@ import { pintar } from '../art/sprites.js';
 import { INIMIGOS, C } from '../art/paleta.js';
 import { SEGMENTS, distanceAt } from '../game/route.js';
 import { desenharAvisos } from './folhetos.js';
+import { ameacaX, ameacaY } from './layout.js';
 import { isVisible, isTypeKnown } from '../game/spawner.js';
 import { EVENTS } from '../game/events.js';
 import { menosEfeitos } from './qualidade.js';
 import { desenharChao, desenharCopas } from './cenario.js';
 import { luzDoSol, nuvensDeFumaca, caranguejos, pecasDeMargem } from './eventos.js';
 
-const threatX = (L, th) => L.troop.x + th.col * L.troop.pitchX + L.troop.cell / 2;
-function threatY(L, th, t) {
-  const p = Math.max(0, Math.min(1, (t - th.t0) / (th.t1 - th.t0)));
-  return L.laneTop + (L.impactY - L.laneTop) * p;
-}
+const threatX = ameacaX, threatY = ameacaY;
 
 // Altura dos pés em cada sprite de frente (fração da altura): botas no y ≈ 62,9 do viewBox
 // -4..64; a artilharia apoia nas rodas.
@@ -154,8 +151,8 @@ function drawRoute(L, game) {
   X.strokeStyle = K.line; X.strokeRect(x0 + 0.5, y + 0.5, w - 1, bh - 1);
   const mx = x0 + w * game.progress;
   X.fillStyle = K.ink; X.beginPath(); X.moveTo(mx, y - 1); X.lineTo(mx - 4 * s, y - 6 * s); X.lineTo(mx + 4 * s, y - 6 * s); X.closePath(); X.fill();
-  text('Boqueirão', x0 - 8 * s, y + bh, f(12 * s, 400, true), K.soft, 'right');
-  text('Recife', x1 + 8 * s, y + bh, f(12 * s, 700), K.ink, 'left');
+  text('Boqueirão', x0 - 8 * s, y + bh, f(Math.max(13, 12 * s), 400, true), K.soft, 'right');
+  text('Recife', x1 + 8 * s, y + bh, f(Math.max(13, 12 * s), 700), K.ink, 'left');
 }
 
 // px: pixels da camada do campo por px CSS (o chão é copiado alinhado a esses pixels).

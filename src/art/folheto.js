@@ -64,11 +64,17 @@ function planejar(x, spec) {
   let y = m;
   const plano = { ...M, xiloY: y };
   y += xh;
-  x.font = `400 ${tT}px ${FELL}`;
-  let tt = tT;
-  while (x.measureText(spec.titulo).width > W - 2 * m && tt > MIN) { tt -= 1; x.font = `400 ${tt}px ${FELL}`; }
-  plano.tt = tt;
-  y += (xh ? m * 0.55 : m * 0.2) + tt * 0.92; plano.tituloY = y;
+  // título: encolhe até 80% (nunca abaixo de 13 px); se ainda não couber, quebra em 2 linhas
+  const larg = W - 2 * m, cabe = (ls, t) => { x.font = `400 ${t}px ${FELL}`; return ls.every(l => x.measureText(l).width <= larg); };
+  let tt = tT, linhas = [String(spec.titulo || '')];
+  const piso = Math.max(MIN, Math.round(tT * 0.8));
+  while (!cabe(linhas, tt) && tt > piso) tt -= 1;
+  if (!cabe(linhas, tt)) { x.font = `400 ${tt}px ${FELL}`; linhas = quebrar(x, linhas[0], larg, 2); }
+  while (!cabe(linhas, tt) && tt > MIN) tt -= 1;
+  plano.tt = tt; plano.titulo = linhas; plano.tituloYs = [];
+  y += (xh ? m * 0.55 : m * 0.2) + tt * 0.92; plano.tituloYs.push(y);
+  for (let i = 1; i < linhas.length; i++) { y += tt * 1.02; plano.tituloYs.push(y); }
+  plano.tituloY = y;
   x.font = `italic 400 ${tS}px ${FELL}`;
   plano.sub = spec.subtitulo ? quebrar(x, spec.subtitulo, W - 2.4 * m, 2) : [];
   plano.subY = [];
@@ -132,7 +138,7 @@ function desenharFolha(spec, sel, dpr) {
   x.fillStyle = tinta; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
   x.font = `400 ${P.tt}px ${FELL}`;
   x.fillStyle = spec.corTitulo || tinta;
-  x.fillText(spec.titulo, W / 2, P.tituloY);
+  P.titulo.forEach((l, i) => x.fillText(l, W / 2, P.tituloYs[i]));
   x.fillStyle = tinta;
   x.font = `italic 400 ${tS}px ${FELL}`;
   P.sub.forEach((l, i) => x.fillText(l, W / 2, P.subY[i]));

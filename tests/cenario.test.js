@@ -39,11 +39,19 @@ function folhagemAntiga(L, t) {
   return { a, top, h, clipH: h + 22 * L.s };
 }
 
-test('copas da mata: exatamente a mesma área da folhagem de antes, em todo instante e tamanho', () => {
+test('copas da mata: a mesma área da folhagem de antes, mas somem por completo até o fim da mata', () => {
+  const matas = SEGMENTS.filter(s => s.terrain === 'mata');
   for (const [W, H] of SIZES) {
     const L = computeLayout(W, H);
     for (let t = 0; t <= DUR + 1; t += 0.05) {
       const novo = areaCopas(L, t), velho = folhagemAntiga(L, t);
+      // correção C3: o fade de saída acontece antes do fim do trecho (antes ia até to + 0,6 s)
+      const saindo = matas.find(m => t > m.to - 0.6 - 1e-9 && t < m.to + 0.6);
+      if (saindo) {
+        assert.ok(novo.a <= velho.a + 1e-12);
+        if (t >= saindo.to) assert.equal(novo.a, 0, `t=${t.toFixed(2)}: copas depois do fim da mata`);
+        continue;
+      }
       assert.equal(novo.a, velho.a);
       assert.equal(novo.top, velho.top);
       assert.ok(Math.abs(novo.h - velho.h) < 1e-9, `t=${t.toFixed(2)}: h ${novo.h} ≠ ${velho.h}`);
@@ -84,7 +92,17 @@ test('eventos: sol, flâmula e fugitivos só nas margens, nunca na faixa das pis
   }
 });
 
-test('chão: o trecho sob o centro da tropa é o trecho das regras, e a rolagem é contínua', () => {
+test('chão: o trecho sob a tropa inteira é o trecho das regras, e a rolagem é contínua', () => {
+  for (const [W, H] of SIZES) {
+    // na troca de trecho, a borda entalhada (com os dentes) já passou a tropa inteira
+    const L = computeLayout(W, H), banda = 18 * L.s;
+    for (const s of SEGMENTS.slice(1)) {
+      const g = geometria(L, s.from), B = FAIXAS.find(f => Math.abs(f.d0 - distanceAt(s.from)) < 1e-9);
+      if (!B) continue;   // mesmo cenário dos dois lados (não há borda)
+      const dente = g.yDe(B.d0) - 0.9 * banda;
+      assert.ok(dente >= L.troop.y + L.troop.h - 1e-6, `${W}×${H} ${s.id}: o dente mais alto em ${dente.toFixed(1)}, a tropa vai até ${(L.troop.y + L.troop.h).toFixed(1)}`);
+    }
+  }
   const L = computeLayout(1366, 768);
   for (let t = 0.05; t < DUR; t += 0.25) {
     const g = geometria(L, t), d = g.dNow;
@@ -129,6 +147,8 @@ test('só cores da paleta nos SVGs e no desenho do campo', () => {
   const arquivos = readdirSync(new URL('../assets/sprites/', import.meta.url)).filter(n => n.endsWith('.svg')).map(n => `../assets/sprites/${n}`);
   arquivos.push(...['field.js', 'cenario.js', 'eventos.js', 'troop.js', 'effects.js', 'arte.js', 'folhetos.js'].map(n => `../src/render/${n}`));
   arquivos.push('../src/art/folheto.js');
+  // painéis laterais (etapa 5)
+  arquivos.push(...['hud.js', 'primitives.js', 'theme.js'].map(n => `../src/render/${n}`));
   const fora = [];
   for (const a of arquivos) {
     for (const h of readFileSync(new URL(a, import.meta.url), 'utf8').match(/#[0-9A-Fa-f]{6}\b/g) || []) {
@@ -142,3 +162,71 @@ test('só cores da paleta nos SVGs e no desenho do campo', () => {
   for (const a of laranja) assert.match(a, /inimigo-|retrato-schkoppe|fugitivo-|marca-schkoppe|cenario-mar|xilo-emboscada/, a);
 });
 
+// ---------------- correções C2 e C3 ----------------
+
+// Rasterização mínima das copas do SVG: as elipses (com o contorno) na ordem do documento, para
+// comparar linhas de pixels sem navegador. Devolve a cor de cada pixel da linha y: 0 papel, 1 mata, 2 tinta.
+function elipses(svg) {
+  const out = [], re = /<g transform="translate\(0 ([-\d.]+)\)"><g transform="translate\(([-\d.]+) 0\)"><ellipse rx="([\d.]+)" ry="([\d.]+)"[^>]*stroke-width="([\d.]+)"/g;
+  for (let m; (m = re.exec(svg));) out.push({ cx: +m[2], cy: +m[1], rx: +m[3], ry: +m[4], sw: +m[5] });
+  return out;
+}
+function linha(els, y, W) {
+  const px = new Uint8Array(W);
+  for (const e of els) for (let x = 0; x < W; x++) {
+    const X = x + 0.5 - e.cx, Y = y - e.cy, h = e.sw / 2;
+    const fora = (X / (e.rx + h)) ** 2 + (Y / (e.ry + h)) ** 2;
+    if (fora > 1) continue;
+    const dentro = (X / (e.rx - h)) ** 2 + (Y / (e.ry - h)) ** 2;
+    px[x] = dentro <= 1 ? 1 : 2;
+  }
+  return px;
+}
+const diferentes = (a, b) => a.reduce((n, v, i) => n + (v !== b[i]), 0);
+
+test('copas: o ladrilho emenda de cima para baixo (a 1ª e a última linha de pixels continuam uma na outra)', () => {
+  const svg = readFileSync(new URL('../assets/sprites/copa.svg', import.meta.url), 'utf8');
+  const [, W, H] = /viewBox="0 0 (\d+) (\d+)"/.exec(svg).map(Number);
+  const els = elipses(svg);
+  assert.ok(els.length > 100, 'as copas do ladrilho');
+  // o desenho é periódico: a linha y e a linha y + H (o que viria depois do fim) são iguais
+  // (e a linha logo acima do topo é a última do ladrilho)
+  for (const y of [-0.5, -0.25, 0.25, 0.5, 1.5, 3.5]) assert.equal(diferentes(linha(els, y, W), linha(els, y + H, W)), 0, `linha ${y}`);
+  // a 1ª e a última linha de pixels são vizinhas na emenda: diferem tão pouco quanto duas linhas vizinhas
+  const primeira = linha(els, 0.5, W), ultima = linha(els, H - 0.5, W);
+  const vizinhas = Math.max(diferentes(linha(els, 0.5, W), linha(els, 1.5, W)), diferentes(linha(els, H - 1.5, W), linha(els, H - 0.5, W)));
+  assert.ok(diferentes(primeira, ultima) <= vizinhas + 4, `1ª × última: ${diferentes(primeira, ultima)} px; vizinhas: ${vizinhas} px`);
+});
+
+test('copas: a franja não tem faixa chapada e esconde a emenda do ladrilho em toda a largura', () => {
+  const svg = readFileSync(new URL('../assets/sprites/copa-borda.svg', import.meta.url), 'utf8');
+  assert.doesNotMatch(svg.replace(/<svg[^>]*>/, ''), /<rect/, 'nenhum retângulo chapado (era ele que cortava as copas)');
+  const els = [...svg.matchAll(/<ellipse cx="([-\d.]+)" cy="([-\d.]+)" rx="([\d.]+)" ry="([\d.]+)"[^>]*stroke-width="([\d.]+)"/g)]
+    .map(m => ({ cx: +m[1], cy: +m[2], rx: +m[3], ry: +m[4], sw: +m[5] }));
+  const EMENDA = 16;   // tools/arte-cenarios.py e cenario.js
+  for (let x = 0; x <= 460; x += 0.5)
+    assert.ok(els.some(e => ((x - e.cx) / e.rx) ** 2 + ((EMENDA - e.cy) / e.ry) ** 2 < 1), `emenda à mostra em x=${x}`);
+  for (const e of els) {
+    assert.ok(e.cy - e.ry - e.sw / 2 >= 0, 'copa cortada na borda de cima da imagem');
+    assert.ok(e.cy + e.ry + e.sw / 2 <= EMENDA + 19.5, 'a franja passa do recorte (22·s)');
+  }
+});
+
+test('chegada a Recife: copas em 0, chão de Recife sob a tropa e nenhuma ameaça escondida', () => {
+  const L = computeLayout(1366, 768), recife = SEGMENTS.find(s => s.id === 'recife');
+  for (let sd = 1; sd <= 6; sd++) {
+    const g = playingGame(sd);
+    let vistos = 0;
+    while (g.state.mode === 'play') {
+      perfectBot(g); g.update(DT);
+      const t = g.state.t;
+      if (t < recife.from) continue;
+      vistos++;
+      assert.equal(areaCopas(L, t).a, 0, `t=${t.toFixed(2)}: copas em Recife`);
+      const d = geometria(L, t).dNow, fx = FAIXAS.find(f => d >= f.d0 && d < f.d1);
+      assert.ok(fx.cen === 'recife' || fx.cen === 'mar', `t=${t.toFixed(2)}: chão ${fx.cen}`);
+      for (const th of g.state.threats) assert.ok(t >= th.visibleFrom, `t=${t.toFixed(2)}: ameaça escondida em Recife`);
+    }
+    assert.ok(vistos > 100, 'a partida chegou a Recife');
+  }
+});
