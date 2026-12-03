@@ -4,6 +4,7 @@
 import { bindInput, KEYMAP } from './engine/input.js';
 import { view, toggleFullscreen } from './engine/canvas.js';
 import { unlockAudio, sfx, sound } from './engine/audio.js';
+import { criarMusica, faixaDoNavegador, existeNoServidor, musica } from './engine/musica.js';
 import { freshSeed } from './engine/random.js';
 import { DMG, WEAR } from './config.js';
 import { PATTERNS } from './net/formations.js';
@@ -23,6 +24,10 @@ const net = game.net;
 net.onUpdate = (i, before, after) => tropa.neuronio(i, before, after, game.state.target);
 resetEffects(net.v, game.state.target, game.state.seed);
 
+// Música de fundo: começa na largada (evento 'start'), segue a pausa; sem o arquivo, silêncio.
+const trilha = criarMusica({ novaFaixa: faixaDoNavegador(), existe: existeNoServidor() });
+if (!location.hash.startsWith('#shot=')) trilha.preparar();   // já carrega, antes da largada
+
 function newBattle() { game.start(freshSeed()); }
 const layout = () => computeLayout(view.W, view.H, view.DPR);
 
@@ -32,7 +37,7 @@ document.addEventListener('fullscreenchange', () => { if (!document.fullscreenEl
 // Acontecimentos da partida → efeitos visuais e som.
 export function drainEvents() {
   for (const ev of game.state.events) {
-    if (ev.type === 'start') { resetEffects(net.v, game.state.target, game.state.seed); sfx.crash(); }
+    if (ev.type === 'start') { resetEffects(net.v, game.state.target, game.state.seed); sfx.crash(); trilha.largada(); }
     else if (ev.type === 'order') { flashOrder(ev.k); sfx.drum(); }
     else if (ev.type === 'impact') {
       if (ev.hit.length) tropa.golpe(ev.hit, net.v, ev.col, ev.row, game.state.target);
@@ -58,6 +63,7 @@ bindInput({
     const s = game.state;
     if (code === 'KeyF') { if (!repeat) toggleFullscreen(); return true; }
     if (code === 'KeyP') { if (!repeat) game.togglePause(); return true; }   // Esc fica só com a tela cheia
+    if (code === 'KeyM') { if (!repeat) trilha.alternar(); return true; }    // só a música; os efeitos seguem
     if (s.paused) {
       if (code === 'ArrowUp' || code === 'ArrowDown' || code === 'KeyW' || code === 'KeyS') s.pauseSel = 1 - s.pauseSel;
       else if (code === 'Enter' || code === 'Space') choosePause(s.pauseSel);
@@ -100,6 +106,7 @@ function loop(now) {
   if (!frozen) tick((now - last) / 1000);
   draw(game.state, net, view);
   if (!frozen) monitor.amostra(performance.now() - t0, now - last, now / 1000);
+  trilha.quadro(game.state, Math.min(0.1, (now - last) / 1000));
   last = now;
   requestAnimationFrame(loop);
 }
@@ -110,7 +117,7 @@ await Promise.all([document.fonts.load(`400 24px ${FELL}`), document.fonts.load(
 await carregarArte();
 await prepararArte(layout());
 
-// Capturas de tela: index.html#shot=<cena>&seed=<n> monta a cena e congela.
+// Capturas de tela: index.html#shot=<cena>&seed=<n> monta a cena e congela (sem música).
 if (location.hash.startsWith('#shot=')) {
   sound.muted = true;
   runShot(location.hash.slice(1), game, { tick, updateEffects, drainEvents, view });
@@ -125,6 +132,7 @@ window.__g = {
   get state() { return game.state; },
   get L() { return layout(); },
   qualidade,
+  musica: { estado: musica, get faixa() { const f = trilha.faixa; return f && { tempo: f.currentTime, pausada: f.paused, acabou: f.ended, volume: f.volume, muda: f.muted }; } },
   giveOrder: k => game.giveOrder(k),
   resetGame: newBattle,
   overlap: k => net.overlap(k),

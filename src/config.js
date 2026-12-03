@@ -3,6 +3,10 @@
 export const DUR = 120;            // duração da batalha (s)
 export const INTRO_TIME = 1.5;     // largada "EMBOSCADA!" (s)
 
+// Som: volume da música de fundo (0..1), multiplicador dos efeitos e fade ao reiniciar (s).
+// Só som: não muda a partida.
+export const SOM = { musica: 0.5, efeitos: 1, fadeMusica: 0.5 };
+
 export const LAMBDA = 1.3;         // força da ordem (termo b)
 export const BIAS_TIME = 0.5;      // quanto tempo a ordem empurra a rede (s)
 export const COOLDOWN = 0.25;      // intervalo mínimo entre ordens (s)

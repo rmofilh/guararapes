@@ -12,7 +12,17 @@ python3 serve.py 8080
 
 Depois é só abrir <http://localhost:8080> no navegador. O `serve.py` é um `http.server` que desliga o cache, para o navegador nunca misturar arquivos velhos e novos depois de uma atualização (qualquer porta livre serve: `python3 serve.py 8090`). Não precisa instalar nada nem ter permissão de administrador.
 
-**Controles:** `Espaço` começa a partida · `A` / `S` / `D` dão as ordens (as setas, `1 2 3` e `J K L` também funcionam) · `P` pausa (no menu de pausa: `↑ ↓` e `Enter`, ou clique) · `F` (ou o botão no canto do placar) alterna a tela cheia; sair da tela cheia (inclusive pelo `Esc`) pausa.
+**Controles:** `Espaço` começa a partida · `A` / `S` / `D` dão as ordens (as setas, `1 2 3` e `J K L` também funcionam) · `P` pausa (no menu de pausa: `↑ ↓` e `Enter`, ou clique) · `F` (ou o botão no canto do placar) alterna a tela cheia; sair da tela cheia (inclusive pelo `Esc`) pausa · `M` liga e desliga a música (os efeitos sonoros continuam).
+
+**Música de fundo:**
+- O arquivo fica à parte, em `assets/audio/a-briga-do-cachorro-com-a-onca.mp3`, e **não vai para o Git** (`.gitignore`). Ele é usado só na apresentação da disciplina.
+- **Sem o arquivo**, o jogo roda normalmente, em silêncio, sem erro no console.
+- **Quando toca:**
+  - começa do início na largada "EMBOSCADA!", nunca no menu;
+  - pausa com o jogo;
+  - continua na tela final até a faixa acabar;
+  - ao reiniciar, some num fade curto e recomeça.
+- **Volumes:** os da música e dos efeitos ficam em `SOM`, no `config.js`.
 
 O jogo ocupa a janela inteira e se ajusta ao tamanho dela (testado em 1366×768, 1600×900, 1920×1080 e 1280×1024). Abaixo de 1000×600 aparece um aviso pedindo uma janela maior.
 
@@ -94,7 +104,8 @@ src/
   engine/           infraestrutura genérica
     canvas.js         três camadas de canvas (painéis, campo, telas), resolução real (DPR ≤ 1,5), tela cheia
     input.js          teclado e mouse
-    audio.js          sons sintetizados (Web Audio)
+    audio.js          efeitos sonoros sintetizados (Web Audio)
+    musica.js         música de fundo: largada, pausa, fade ao reiniciar, tecla M, silêncio sem o arquivo
     random.js         gerador com semente (mulberry32): gauss, shuffle…
   art/              arte (camada só de desenho): paleta, conversão dos SVGs, folheto, catálogo
   debug/shots.js    cenas para capturas de tela e bancada de desempenho
@@ -113,7 +124,7 @@ src/
     hud.js            blocos laterais: ordens, gráfico de m, energia, matriz W… (só redesenhados quando mudam)
     screens.js        menu, largada, pausa, vitória, derrotas
     renderer.js       monta o quadro
-tests/              suíte (node:test): rede, desgaste, impacto, fim de jogo, rota, pausa, desempenho, bots, layout, LVQ, eventos, desenho
+tests/              suíte (node:test): rede, desgaste, impacto, fim de jogo, rota, pausa, desempenho, bots, layout, LVQ, eventos, desenho, cenários, qualidade, música
 tools/bots.js       jogadores automáticos para balanceamento
 tools/capturas-*.mjs, cdp.mjs   capturas com o Chromium headless (catálogo e jogo)
 ```

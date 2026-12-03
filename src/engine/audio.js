@@ -1,6 +1,8 @@
-// Som sintetizado na hora com Web Audio, sem arquivos.
+// Efeitos sonoros sintetizados na hora com Web Audio, sem arquivos. A música de fundo fica em musica.js.
+// `sound.muted` cala os efeitos (e a música) nas capturas; a tecla M mexe só na música.
 
 import { fxRng } from './random.js';
+import { SOM } from '../config.js';
 
 let AC = null;
 function ac() {
@@ -19,6 +21,7 @@ function tone(freq, dur, type = 'sine', vol = 0.2, slide = 0) {
   const o = a.createOscillator(), g = a.createGain(), t = a.currentTime;
   o.type = type; o.frequency.setValueAtTime(freq, t);
   if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, freq * slide), t + dur);
+  vol *= SOM.efeitos;
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur);
 }
@@ -28,7 +31,7 @@ function noise(dur, vol = 0.3, cutoff = 900) {
   const buf = a.createBuffer(1, a.sampleRate * dur, a.sampleRate), d = buf.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = (fxRng.next() * 2 - 1) * (1 - i / d.length);
   const s = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain();
-  fl.type = 'lowpass'; fl.frequency.value = cutoff; g.gain.value = vol;
+  fl.type = 'lowpass'; fl.frequency.value = cutoff; g.gain.value = vol * SOM.efeitos;
   s.buffer = buf; s.connect(fl).connect(g).connect(a.destination); s.start();
 }
 

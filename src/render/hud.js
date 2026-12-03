@@ -8,6 +8,7 @@
 
 import { X, makeCanvas, setContext } from './ctx.js';
 import { KEY_LABELS } from '../engine/input.js';
+import { musica } from '../engine/musica.js';
 import { DUR, GRADE } from '../config.js';
 import { K, f, fmt } from './theme.js';
 import { frame, text, bar, miniPattern, setBlock, textHook } from './primitives.js';
@@ -151,6 +152,8 @@ function drawClock(b, k, game) {
   text('Pontos', sx, b.y + 19 * k, f(12 * k, 700), K.soft);
   text(game.score.toLocaleString('pt-BR'), sx, b.y + 48 * k, f(24 * k, 400), K.ink);
   text(`combo ×${game.combo}`, sx, b.y + 68 * k, f(13 * k, 400, true), game.combo >= 5 ? K.gold : K.soft);
+  // música: discreto, sob o botão de tela cheia (só quando há arquivo de música)
+  if (musica.disponivel) text(musica.ligada ? 'M · música' : 'M · sem música', b.x + b.w - 8 * k, b.y + 68 * k, f(13 * k, 400, true), K.soft, 'right');
 }
 
 function drawReadiness(b, k, game, net, ms) {
@@ -283,7 +286,7 @@ const ENTRADA = {
   },
   orders: (g, n, ms) => [g.target, ...ms, ...fx.orderFlash.map(x => q(x, 20))],
   mgraph: g => [g.target, g.mHistory.length, primeiro(g.mHistory), ultimo(g.mHistory)],
-  clock: (g, n, ms, view) => [Math.floor(Math.max(0, DUR - g.t)), g.score, g.combo, !!view.fullscreen],
+  clock: (g, n, ms, view) => [Math.floor(Math.max(0, DUR - g.t)), g.score, g.combo, !!view.fullscreen, musica.disponivel, musica.ligada],
   ready: (g, n, ms) => [g.target, ...ms, n.biasActive, n.isStable()],
   energy: g => [g.history.length, primeiro(g.history), ultimo(g.history)],
   weights: (g, n) => [n.weightsVersion, q(n.integrity(), 1000), g.stats.p, g.stats.b, g.stats.e, g.best]

@@ -16,6 +16,7 @@ export async function abrirChromium({ porta = 9333, chrome = process.env.CHROME 
     '--hide-scrollbars', '--force-device-scale-factor=1', '--disable-gpu', '--no-first-run', 'about:blank'], { stdio: 'ignore' });
   let ws, seq = 0;
   const pendentes = new Map();
+  const mensagens = [];   // console e erros da página (console.*, exceções, recursos que falharam)
   const cdp = (method, params = {}) => {
     const id = ++seq;
     ws.send(JSON.stringify({ id, method, params }));
@@ -30,6 +31,9 @@ export async function abrirChromium({ porta = 9333, chrome = process.env.CHROME 
         await new Promise((r, j) => { s.onopen = r; s.onerror = j; });
         s.onmessage = ev => {
           const m = JSON.parse(ev.data);
+          if (m.method === 'Runtime.consoleAPICalled') mensagens.push({ tipo: m.params.type, texto: m.params.args.map(a => a.value ?? a.description).join(' ') });
+          else if (m.method === 'Runtime.exceptionThrown') mensagens.push({ tipo: 'exceção', texto: m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text });
+          else if (m.method === 'Log.entryAdded') mensagens.push({ tipo: m.params.entry.level, texto: `${m.params.entry.text} ${m.params.entry.url || ''}`.trim() });
           if (m.id && pendentes.has(m.id)) {
             const p = pendentes.get(m.id); pendentes.delete(m.id);
             m.error ? p.rej(new Error(p.method + ': ' + m.error.message)) : p.res(m.result);
@@ -41,7 +45,7 @@ export async function abrirChromium({ porta = 9333, chrome = process.env.CHROME 
     if (!ws) await espera(200);
   }
   if (!ws) throw new Error('não consegui falar com o Chromium');
-  await cdp('Page.enable'); await cdp('Runtime.enable');
+  await cdp('Page.enable'); await cdp('Runtime.enable'); await cdp('Log.enable');
 
   const avaliar = async (expr, aguardar = false) => {
     const r = await cdp('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: aguardar });
@@ -76,5 +80,5 @@ export async function abrirChromium({ porta = 9333, chrome = process.env.CHROME 
     await espera(300);
     rmSync(perfil, { recursive: true, force: true });
   }
-  return { cdp, avaliar, abrir, foto, quadro, fechar };
+  return { cdp, avaliar, abrir, foto, quadro, fechar, mensagens };
 }

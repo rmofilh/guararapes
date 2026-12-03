@@ -33,7 +33,7 @@ function drawMenu() {
     'A  Espingarda × granadeiros    S  Facão × mosqueteiros    D  Arco × artilharia',
     'Linha de tiro, cunha e ordem dispersa: a rede precisa de tempo para convergir.',
     'Erros causam ruído e desgastam a memória (os pesos W).',
-    'Falsa memória ou memória em 0%: a tropa se perde.  P pausa.'];
+    'Falsa memória ou memória em 0%: a tropa se perde.  P pausa.  M música.'];
   L.forEach((l, i) => text(l, 640, 330 + i * 30, f(i === 1 ? 15 : 15.5, i === 1 ? 700 : 400), i === 1 ? K.red : K.ink, 'center'));
   text('Espaço para começar', 640, 526, f(20, 700), K.ink, 'center');
 }
